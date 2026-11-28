@@ -1,0 +1,97 @@
+// Small date helpers. All dates are local dates; times are ignored.
+
+const ONE_DAY = 24 * 60 * 60 * 1000;
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+export function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+/** Date -> "2026-11-24" */
+export function toIsoDate(date: Date): string {
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${m}-${d}`;
+}
+
+/** "2026-11-24" -> Date */
+export function fromIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Whole days from `from` to `to`. Tomorrow is 1, yesterday is -1. */
+export function daysBetween(from: Date, to: Date): number {
+  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / ONE_DAY);
+}
+
+function addDays(date: Date, days: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * Finds the first date mentioned in a message, relative to when it was sent.
+ * Understands: today, tomorrow, weekday names ("Friday" = the next Friday),
+ * "27/11", "5th Dec", "Dec 5" and "the 12th". Returns null if there is none.
+ */
+export function findDateInText(text: string, sentAt: Date): Date | null {
+  const t = text.toLowerCase();
+
+  if (/\btomorrow\b/.test(t)) return addDays(sentAt, 1);
+  if (/\b(today|tonight)\b/.test(t)) return startOfDay(sentAt);
+
+  // A written date such as 27/11 or 27/11/2026 (day first).
+  const numeric = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t);
+  if (numeric) {
+    const year = numeric[3] ? Number(numeric[3]) % 100 + 2000 : sentAt.getFullYear();
+    return new Date(year, Number(numeric[2]) - 1, Number(numeric[1]));
+  }
+
+  // "5th December" or "5 Dec"
+  const dayMonth = /\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.exec(t);
+  if (dayMonth) return new Date(sentAt.getFullYear(), MONTHS.indexOf(dayMonth[2]), Number(dayMonth[1]));
+
+  // "December 5"
+  const monthDay = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/.exec(t);
+  if (monthDay) return new Date(sentAt.getFullYear(), MONTHS.indexOf(monthDay[1]), Number(monthDay[2]));
+
+  // A weekday name means the next one after the message was sent.
+  // If several are named ("Tuesday, not Thursday"), the first one wins.
+  const weekday = /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/.exec(t);
+  if (weekday) {
+    let ahead = (WEEKDAYS.indexOf(weekday[1]) - sentAt.getDay() + 7) % 7;
+    if (ahead === 0) ahead = 7;
+    return addDays(sentAt, ahead);
+  }
+
+  // "the 12th" means the 12th of this month, or next month if that has passed.
+  const ordinal = /\bthe (\d{1,2})(?:st|nd|rd|th)\b/.exec(t);
+  if (ordinal) {
+    const day = Number(ordinal[1]);
+    const thisMonth = new Date(sentAt.getFullYear(), sentAt.getMonth(), day);
+    return thisMonth >= startOfDay(sentAt) ? thisMonth : new Date(sentAt.getFullYear(), sentAt.getMonth() + 1, day);
+  }
+
+  return null;
+}
+
+/** "Tomorrow, 24 Nov" / "Friday, 27 Nov" / "Sat, 5 Dec" */
+export function friendlyDate(iso: string, asOf: Date): string {
+  const date = fromIsoDate(iso);
+  const days = daysBetween(asOf, date);
+  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const weekday = date.toLocaleDateString("en-GB", { weekday: "long" });
+
+  if (days === 0) return `Today, ${dayMonth}`;
+  if (days === 1) return `Tomorrow, ${dayMonth}`;
+  if (days < 0) return `${weekday}, ${dayMonth} (passed)`;
+  return `${weekday}, ${dayMonth}`;
+}
+
+/** "Mon 23 Nov, 16:20" */
+export function messageTime(date: Date): string {
+  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `${day}, ${time}`;
+}

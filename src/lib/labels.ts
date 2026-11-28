@@ -1,0 +1,25 @@
+import type { Category, Urgency } from "./types";
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  deadline: "Deadline",
+  event: "Event",
+  bring: "Bring to school",
+  form: "Form / permission",
+  payment: "Payment",
+  homework: "Homework",
+  schedule_change: "Schedule change",
+  reminder: "Reminder",
+};
+
+export const URGENCY_LABELS: Record<Urgency, string> = {
+  red: "Urgent",
+  orange: "This week",
+  later: "Later",
+};
+
+/** Tailwind classes for each urgency: the dot, the date text and the badge. */
+export const URGENCY_STYLES: Record<Urgency, { dot: string; text: string; badge: string }> = {
+  red: { dot: "bg-urgent", text: "text-urgent", badge: "bg-urgent-soft text-urgent" },
+  orange: { dot: "bg-soon", text: "text-soon", badge: "bg-soon-soft text-soon" },
+  later: { dot: "bg-later", text: "text-later", badge: "bg-later-soft text-later" },
+};

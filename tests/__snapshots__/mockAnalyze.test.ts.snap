@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`mock analysis of the sample chat > lists what it found 1`] = `
+[
+  "Costume Day 2026-11-24",
+  "Permission form 2026-11-27",
+  "Field trip 2026-12-02",
+  "Test coming up 2026-12-04",
+  "School closing early 2026-11-27",
+  "Parent-teacher meeting 2026-11-28",
+  "Homework due 2026-11-24",
+  "Fee payment 2026-12-05",
+  "Library books due 2026-11-30",
+]
+`;
