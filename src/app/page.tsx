@@ -1,147 +1,199 @@
 "use client";
 
 /*
-  The whole app lives on this one page. It shows one of four screens:
+  The whole app lives on this one page. The flow is:
 
-    home  ->  processing  ->  results  <->  detail
+    first visit:  profile  ->  welcome
+    after that:   welcome  ->  child (upload or brief)  ->  processing  ->  brief  <->  detail
 
-  All data stays in React state in the browser. Nothing is uploaded or saved,
-  so refreshing the page starts again.
+  Everything after the welcome screen is about one child. The profile and
+  each child's brief are saved in this browser (see lib/storage.ts).
 */
 
-import { useState } from "react";
-import HomeScreen from "@/components/HomeScreen";
+import { useEffect, useState } from "react";
+import AppHeader from "@/components/AppHeader";
+import ProfileScreen from "@/components/ProfileScreen";
+import WelcomeScreen from "@/components/WelcomeScreen";
+import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
-import ResultsScreen from "@/components/ResultsScreen";
+import BriefScreen from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat } from "@/lib/mockAnalyze";
-import { startOfDay } from "@/lib/dates";
+import { fromIsoDate, toIsoDate } from "@/lib/dates";
+import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
-import type { ActionItem, ChatMessage, ItemStatus } from "@/lib/types";
+import type { ChildBrief, ItemStatus, Profile } from "@/lib/types";
 
-type Screen =
-  | { name: "home" }
-  | { name: "processing"; step: ProcessingStep }
-  | { name: "results" }
-  | { name: "detail"; itemId: string };
+type View =
+  | { name: "loading" }
+  | { name: "profile" }
+  | { name: "welcome" }
+  | { name: "child"; childId: string } // shows the upload panel or the brief
+  | { name: "processing"; childId: string; step: ProcessingStep }
+  | { name: "detail"; childId: string; itemId: string };
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
 
 export default function Page() {
-  const [screen, setScreen] = useState<Screen>({ name: "home" });
+  const [view, setView] = useState<View>({ name: "loading" });
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [briefs, setBriefs] = useState<Record<string, ChildBrief | null>>({});
   const [error, setError] = useState<string | null>(null);
-  const [fileName, setFileName] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [items, setItems] = useState<ActionItem[]>([]);
-  const [statuses, setStatuses] = useState<Record<string, ItemStatus>>({});
+  const [greeting, setGreeting] = useState("Hello");
+  const [processing, setProcessing] = useState({ fileName: "", messageCount: 0, peopleCount: 0 });
 
-  // Dates on the cards are shown relative to the last message in the chat.
-  const lastMessage = messages[messages.length - 1];
-  const asOf = lastMessage ? startOfDay(lastMessage.sentAt) : null;
+  // On first load, read what's saved in this browser.
+  useEffect(() => {
+    const saved = loadProfile();
+    const savedBriefs: Record<string, ChildBrief | null> = {};
+    for (const child of saved?.children ?? []) savedBriefs[child.id] = loadBrief(child.id);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage can only be read after the page loads
+    setProfile(saved);
+    setBriefs(savedBriefs);
+    setView(saved ? { name: "welcome" } : { name: "profile" });
+  }, []);
 
-  function goTo(next: Screen) {
-    setScreen(next);
+  function goTo(next: View) {
+    setView(next);
     window.scrollTo({ top: 0 });
   }
 
-  async function processChat(text: string, name: string) {
+  function handleSaveProfile(next: Profile) {
+    // Forget saved briefs of children that were removed.
+    for (const child of profile?.children ?? []) {
+      if (!next.children.some((c) => c.id === child.id)) deleteBrief(child.id);
+    }
+    saveProfile(next);
+    setProfile(next);
+    goTo({ name: "welcome" });
+  }
+
+  function openChild(childId: string) {
+    const hour = new Date().getHours();
+    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
     setError(null);
-    setFileName(name);
-    setStatuses({});
-    goTo({ name: "processing", step: "parsing" });
+    goTo({ name: "child", childId });
+  }
+
+  async function processChat(childId: string, text: string, fileName: string) {
+    setError(null);
+    setProcessing({ fileName, messageCount: 0, peopleCount: 0 });
+    goTo({ name: "processing", childId, step: "parsing" });
 
     await wait(400); // so the step is visible
-    const parsed = parseWhatsAppChat(text);
-    if (parsed.length === 0) {
-      setError(
-        "This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and upload the .txt file.",
+    const messages = parseWhatsAppChat(text);
+    if (messages.length === 0) {
+      setError("This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and upload the .txt file.");
+      goTo({ name: "child", childId });
+      return;
+    }
+    const peopleCount = new Set(messages.map((m) => m.sender).filter(Boolean)).size;
+    setProcessing({ fileName, messageCount: messages.length, peopleCount });
+
+    goTo({ name: "processing", childId, step: "analyzing" });
+    const items = await analyzeChat(messages);
+
+    const brief: ChildBrief = {
+      fileName,
+      asOf: toIsoDate(messages[messages.length - 1].sentAt),
+      messageCount: messages.length,
+      peopleCount,
+      items,
+      statuses: {},
+      messages: keepNeededMessages(messages, items.flatMap((i) => i.sourceMessageIds)),
+    };
+    if (!saveBrief(childId, brief)) {
+      setError("Couldn't save these results on this phone, so they'll be gone if you leave the page.");
+    }
+    setBriefs((all) => ({ ...all, [childId]: brief }));
+    goTo({ name: "child", childId });
+  }
+
+  async function handleFile(childId: string, file: File) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".zip")) return setError("That's a .zip file. Open it first, then upload the _chat.txt file inside.");
+    if (!name.endsWith(".txt") && file.type !== "text/plain") {
+      return setError("Please upload the .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
+    }
+    if (file.size > MAX_FILE_SIZE) return setError("That file is over 10 MB. Export the chat “Without media” and try again.");
+    processChat(childId, await file.text(), file.name);
+  }
+
+  function setStatus(childId: string, itemId: string, status: ItemStatus) {
+    const brief = briefs[childId];
+    if (!brief) return;
+    const next = { ...brief, statuses: { ...brief.statuses, [itemId]: status } };
+    saveBrief(childId, next);
+    setBriefs((all) => ({ ...all, [childId]: next }));
+  }
+
+  // ---------- what to show ----------
+
+  const childId = "childId" in view ? view.childId : null;
+  const child = profile?.children.find((c) => c.id === childId);
+  const brief = childId ? briefs[childId] : null;
+  const inChild = Boolean(child);
+
+  let content: React.ReactNode = null;
+
+  if (view.name === "profile") {
+    content = <ProfileScreen initial={profile} onSave={handleSaveProfile} />;
+  } else if (view.name === "welcome" && profile) {
+    const savedCounts: Record<string, number | null> = {};
+    for (const c of profile.children) {
+      const b = briefs[c.id];
+      savedCounts[c.id] = b ? b.items.filter((i) => (b.statuses[i.id] ?? "open") === "open").length : null;
+    }
+    content = (
+      <WelcomeScreen profile={profile} savedCounts={savedCounts} onOpenChild={openChild} onEditProfile={() => goTo({ name: "profile" })} />
+    );
+  } else if (view.name === "processing") {
+    content = <ProcessingScreen step={view.step} {...processing} />;
+  } else if (view.name === "child" && child && profile) {
+    content = brief ? (
+      <BriefScreen
+        childName={child.name}
+        parentName={profile.parentName}
+        greeting={greeting}
+        brief={brief}
+        error={error}
+        onOpenItem={(itemId) => goTo({ name: "detail", childId: child.id, itemId })}
+        onSetStatus={(itemId, status) => setStatus(child.id, itemId, status)}
+        onFileChosen={(file) => handleFile(child.id, file)}
+      />
+    ) : (
+      <UploadPanel
+        childName={child.name}
+        error={error}
+        onFileChosen={(file) => handleFile(child.id, file)}
+        onTrySample={() => processChat(child.id, SAMPLE_CHAT, SAMPLE_CHAT_NAME)}
+      />
+    );
+  } else if (view.name === "detail" && child && brief) {
+    const item = brief.items.find((i) => i.id === view.itemId);
+    if (item) {
+      content = (
+        <DetailScreen
+          item={item}
+          messages={brief.messages}
+          status={brief.statuses[item.id] ?? "open"}
+          asOf={fromIsoDate(brief.asOf)}
+          onBack={() => goTo({ name: "child", childId: child.id })}
+          onSetStatus={(status) => setStatus(child.id, item.id, status)}
+        />
       );
-      goTo({ name: "home" });
-      return;
     }
-    setMessages(parsed);
-
-    goTo({ name: "processing", step: "analyzing" });
-    const found = await analyzeChat(parsed);
-    setItems(found);
-    goTo({ name: "results" });
   }
-
-  async function handleFile(file: File) {
-    if (file.name.toLowerCase().endsWith(".zip")) {
-      setError("That's a .zip file. Open it first, then upload the _chat.txt file inside.");
-      return;
-    }
-    if (!file.name.toLowerCase().endsWith(".txt") && file.type !== "text/plain") {
-      setError("Please upload the .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
-      return;
-    }
-    if (file.size > MAX_FILE_SIZE) {
-      setError("That file is over 10 MB. Export the chat “Without media” and try again.");
-      return;
-    }
-    processChat(await file.text(), file.name);
-  }
-
-  function setStatus(itemId: string, status: ItemStatus) {
-    setStatuses((current) => ({ ...current, [itemId]: status }));
-  }
-
-  const peopleCount = new Set(messages.map((m) => m.sender).filter(Boolean)).size;
-  const openItem = screen.name === "detail" ? items.find((i) => i.id === screen.itemId) : undefined;
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-6 pb-16">
-      <Logo />
-
-      {screen.name === "home" && (
-        <HomeScreen error={error} onFileChosen={handleFile} onTrySample={() => processChat(SAMPLE_CHAT, SAMPLE_CHAT_NAME)} />
-      )}
-
-      {screen.name === "processing" && (
-        <ProcessingScreen fileName={fileName} step={screen.step} messageCount={messages.length} peopleCount={peopleCount} />
-      )}
-
-      {screen.name === "results" && asOf && (
-        <ResultsScreen
-          items={items}
-          messages={messages}
-          statuses={statuses}
-          asOf={asOf}
-          onOpenItem={(itemId) => goTo({ name: "detail", itemId })}
-          onSetStatus={setStatus}
-          onStartOver={() => goTo({ name: "home" })}
-        />
-      )}
-
-      {openItem && asOf && (
-        <DetailScreen
-          item={openItem}
-          messages={messages}
-          status={statuses[openItem.id] ?? "open"}
-          asOf={asOf}
-          onBack={() => goTo({ name: "results" })}
-          onSetStatus={(status) => setStatus(openItem.id, status)}
-        />
-      )}
-    </main>
+    <>
+      <AppHeader backLabel={inChild ? "Back to overview" : undefined} onBack={() => goTo({ name: "welcome" })} />
+      <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
+    </>
   );
 }
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function Logo() {
-  return (
-    <div className="flex items-center gap-2.5 text-[17px] font-bold text-brand">
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect x="1" y="1" width="26" height="26" rx="8" className="fill-brand" />
-        <path d="M8 9h12M8 14h8M8 19h5" stroke="white" strokeWidth="2.4" strokeLinecap="round" />
-        <circle cx="20" cy="19" r="3" className="fill-soon" />
-      </svg>
-      Parent Copilot
-    </div>
-  );
 }

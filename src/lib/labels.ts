@@ -1,4 +1,5 @@
-import type { Category, Urgency } from "./types";
+import { friendlyDate } from "./dates";
+import type { ActionItem, Category, Urgency } from "./types";
 
 export const CATEGORY_LABELS: Record<Category, string> = {
   deadline: "Deadline",
@@ -23,3 +24,9 @@ export const URGENCY_STYLES: Record<Urgency, { dot: string; text: string; badge:
   orange: { dot: "bg-soon", text: "text-soon", badge: "bg-soon-soft text-soon" },
   later: { dot: "bg-later", text: "text-later", badge: "bg-later-soft text-later" },
 };
+
+/** "Due Tomorrow, 24 Nov", "Friday, 27 Nov" or "No date given". */
+export function dueLabel(item: ActionItem, asOf: Date): string {
+  if (!item.date) return "No date given";
+  return `${item.isDueDate ? "Due " : ""}${friendlyDate(item.date, asOf)}`;
+}

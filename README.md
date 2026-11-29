@@ -27,30 +27,41 @@ npm run build      # production build
 ## How it works
 
 ```
-home  ->  processing  ->  results  <->  detail
+first visit:  Create Parent Profile  ->  Welcome
+after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <->  detail
 ```
 
-1. **Upload** (`HomeScreen`): the .txt file is read in the browser. Nothing is uploaded or saved.
-2. **Read messages** (`parseWhatsApp.ts`): handles Android and iPhone export formats, messages over several lines, and skips system and "media omitted" lines. Dates are read as DD/MM.
-3. **Find what matters** (`mockAnalyze.ts`): keyword rules pick out events, forms, payments, homework, things to bring and schedule changes. A later message about the same thing (like "Correction: costume day is moved to Tuesday") updates the earlier item.
-4. **Results** (`ResultsScreen`, `ActionCard`): sorted red (next 2 days), orange (this week), then later. Dates are counted from the last message in the chat. Confirm and Dismiss are kept in memory only.
-5. **Detail** (`DetailScreen`): the item, every source message in full, and the messages around it.
+1. **Profile** (`ProfileScreen`): parent name plus one or more children (name, grade, school).
+2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
+3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .txt file is read in the browser.
+4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.
+5. **Find what matters** (`mockAnalyze.ts`): keyword rules (no AI yet). Corrections update earlier items.
+6. **Brief** (`BriefScreen`): grouped as Needs action, Upcoming, Remember and FYI (`lib/brief.ts`).
+7. **Detail** (`DetailScreen`): the item, Confirm/Dismiss, every source message and the chat around it.
+
+The profile, each child's brief and Confirm/Dismiss choices are saved in the browser's localStorage (`lib/storage.ts`). Nothing leaves the phone; clearing the browser's site data resets the app.
+
+## Styling
+
+Design tokens (colours, text sizes, fonts) are in `src/app/globals.css`, with the house rules written at the top. Shared pieces are in `src/components/ui.tsx`: `Card`, `Button`, `Label`, `SectionLabel`, `Badge` and `Notice`. Use these instead of writing the same classes again.
 
 ## Files
 
 ```
 src/
-  app/page.tsx              the four screens and the flow between them
+  app/page.tsx              the flow between screens
   app/layout.tsx, globals.css
-  components/               HomeScreen, ProcessingScreen, ResultsScreen, ActionCard, DetailScreen
-  lib/types.ts              ChatMessage and ActionItem types
+  components/ui.tsx         shared Card, Button, Label, Badge, Notice
+  components/               AppHeader, ProfileScreen, WelcomeScreen, UploadPanel,
+                            ProcessingScreen, BriefScreen, DetailScreen
+  lib/types.ts              ChatMessage, ActionItem, Profile, Child, ChildBrief
   lib/parseWhatsApp.ts      .txt -> messages
   lib/mockAnalyze.ts        messages -> action items (swap for AI later)
-  lib/urgency.ts            red / orange / later and sorting
-  lib/dates.ts              date helpers
-  lib/labels.ts             display names and colours
+  lib/urgency.ts, brief.ts  red/orange/later and the four brief groups
+  lib/storage.ts            saving on the device
+  lib/dates.ts, labels.ts   helpers
   data/sampleChat.ts        the made-up Grade 2B chat
-samples/                    the same chat as Android and iPhone .txt exports
+samples/                    test chats to upload
 tests/                      Vitest tests
 ```
 
@@ -60,4 +71,4 @@ Replace the body of `analyzeChat` in `src/lib/mockAnalyze.ts` with an AI call th
 
 ## Not in this version
 
-Logins, a database, AI, calendar sync, WhatsApp integration, .zip, photo, PDF or audio files, saving Confirm/Dismiss between visits, and dark mode.
+Logins, a database, AI, calendar sync, WhatsApp integration, .zip, photo, PDF or audio files, syncing between devices, and dark mode.

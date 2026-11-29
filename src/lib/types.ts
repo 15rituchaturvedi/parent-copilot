@@ -38,3 +38,29 @@ export type ActionItem = {
   changedFrom: string | null; // e.g. "Thursday" when a later message changed it
   sourceMessageIds: number[]; // most important (usually the latest) first
 };
+
+/** A child the parent registered. */
+export type Child = {
+  id: string;
+  name: string;
+  grade: string;
+  school: string;
+};
+
+/** The parent and their children, saved on this device. */
+export type Profile = {
+  parentName: string;
+  children: Child[];
+};
+
+/** The last analysed chat for one child, saved on this device. */
+export type ChildBrief = {
+  fileName: string;
+  asOf: string; // "YYYY-MM-DD": the day of the last message in the chat
+  messageCount: number;
+  peopleCount: number;
+  items: ActionItem[];
+  statuses: Record<string, ItemStatus>;
+  // Only the messages the items point to, plus a few around each, to keep storage small.
+  messages: ChatMessage[];
+};

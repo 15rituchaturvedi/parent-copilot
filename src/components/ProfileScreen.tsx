@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Card, Label, Notice } from "./ui";
+import type { Child, Profile } from "@/lib/types";
+
+type Props = {
+  initial: Profile | null; // null the first time; the saved profile when editing
+  onSave: (profile: Profile) => void;
+};
+
+const emptyChild = (): Child => ({ id: `child-${Date.now()}-${Math.round(Math.random() * 1e6)}`, name: "", grade: "", school: "" });
+
+/** Registration: the parent's name and one or more children. */
+export default function ProfileScreen({ initial, onSave }: Props) {
+  const [parentName, setParentName] = useState(initial?.parentName ?? "");
+  const [children, setChildren] = useState<Child[]>(() => (initial?.children.length ? initial.children : [emptyChild()]));
+  const [error, setError] = useState<string | null>(null);
+
+  function updateChild(index: number, field: keyof Omit<Child, "id">, value: string) {
+    setError(null);
+    setChildren((list) => list.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const cleaned = children
+      .map((c) => ({ ...c, name: c.name.trim(), grade: c.grade.trim(), school: c.school.trim() }))
+      .filter((c) => c.name);
+    if (!parentName.trim()) return setError("Please enter your name.");
+    if (cleaned.length === 0) return setError("Please add at least one child's name.");
+    onSave({ parentName: parentName.trim(), children: cleaned });
+  }
+
+  return (
+    <Card className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-display">{initial ? "Edit profile" : "Create Parent Profile"}</h1>
+        <p className="text-muted">Add your details and each child&apos;s school info so we can personalise your daily brief.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+        <Field id="parent-name" label="Parent Name" value={parentName} placeholder="Enter your name" onChange={(v) => {
+            setParentName(v);
+            setError(null);
+          }} />
+
+        <div className="flex flex-col gap-3">
+          <Label className="text-brand">Children</Label>
+          {children.map((child, index) => (
+            <Card key={child.id} padding="md" as="div" className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 font-semibold">
+                  <span className="grid size-8 place-items-center rounded-full bg-brand-soft text-sm text-brand">{index + 1}</span>
+                  {child.name.trim() || `Child ${index + 1}`}
+                </div>
+                {children.length > 1 && (
+                  <Button variant="link" className="text-sm" onClick={() => setChildren((list) => list.filter((_, i) => i !== index))}>
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <Field id={`${child.id}-name`} label="Child Name" value={child.name} placeholder="Enter your child's name" onChange={(v) => updateChild(index, "name", v)} />
+              <Field id={`${child.id}-grade`} label="Grade" value={child.grade} placeholder="e.g. Grade 4" onChange={(v) => updateChild(index, "grade", v)} />
+              <Field id={`${child.id}-school`} label="School" value={child.school} placeholder="School name" onChange={(v) => updateChild(index, "school", v)} />
+            </Card>
+          ))}
+          <Button variant="soft" className="w-full" onClick={() => setChildren((list) => [...list, emptyChild()])}>
+            + Add a child
+          </Button>
+        </div>
+
+        {error && <Notice tone="error">{error}</Notice>}
+
+        <Button type="submit" size="lg" className="w-full">
+          Save profile
+        </Button>
+        <p className="text-center text-caption text-muted">Saved on this phone only.</p>
+      </form>
+    </Card>
+  );
+}
+
+type FieldProps = { id: string; label: string; value: string; placeholder: string; onChange: (value: string) => void };
+
+function Field({ id, label, value, placeholder, onChange }: FieldProps) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <input
+        id={id}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-12 rounded-xl border border-line bg-card px-4 text-body placeholder:text-muted"
+      />
+    </div>
+  );
+}

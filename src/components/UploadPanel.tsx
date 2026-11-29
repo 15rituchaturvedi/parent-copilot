@@ -1,0 +1,96 @@
+"use client";
+
+import { useState } from "react";
+import { buttonClasses, Button, Card, Label, Notice } from "./ui";
+
+type Props = {
+  childName: string;
+  error: string | null;
+  onFileChosen: (file: File) => void;
+  onTrySample: () => void;
+};
+
+/** A child's screen before any chat is saved: explains and offers the upload. */
+export default function UploadPanel({ childName, error, onFileChosen, onTrySample }: Props) {
+  const [isDragging, setIsDragging] = useState(false);
+
+  return (
+    <Card className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <Label className="text-brand">{childName} · Notifications</Label>
+        <h1 className="text-display">No notifications yet.</h1>
+        <p className="text-muted">
+          There are no saved notifications for {childName} yet. Add the class WhatsApp chat and we&apos;ll pick out what matters.
+        </p>
+      </div>
+
+      <div className="flex flex-col items-center gap-1 rounded-2xl bg-brand-soft px-4 py-6 text-center text-muted">
+        <span className="text-4xl" aria-hidden="true">
+          🔔
+        </span>
+        Nothing saved for {childName} yet
+      </div>
+
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setIsDragging(false);
+          const file = e.dataTransfer.files[0];
+          if (file) onFileChosen(file);
+        }}
+        className={`flex flex-col items-center gap-2 rounded-2xl text-center ${isDragging ? "bg-brand-soft" : ""}`}
+      >
+        <UploadButton label="Upload WhatsApp chat" onFileChosen={onFileChosen} />
+        <p className="text-sm text-muted">The exported .txt file</p>
+        <Button variant="text" onClick={onTrySample}>
+          Or try it with a sample class chat
+        </Button>
+      </div>
+
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <details className="rounded-xl border border-line px-4 py-3">
+        <summary className="min-h-6 cursor-pointer font-semibold">How do I export the chat?</summary>
+        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
+          <li>Open the class group in WhatsApp.</li>
+          <li>
+            <b>iPhone:</b> tap the group name, then <b>Export Chat</b>. <b>Android:</b> tap ⋮, then <b>More</b>, then <b>Export chat</b>.
+          </li>
+          <li>
+            Choose <b>Without media</b> and save the file.
+          </li>
+          <li>
+            If you get a .zip file, open it and upload the <b>_chat.txt</b> inside.
+          </li>
+        </ol>
+      </details>
+
+      <p className="text-center text-sm text-muted">Your chat is read on your device only. Nothing is uploaded or saved online.</p>
+    </Card>
+  );
+}
+
+/** The primary "upload" button. The real file input is hidden inside the label. */
+export function UploadButton({ label, onFileChosen }: { label: string; onFileChosen: (file: File) => void }) {
+  return (
+    <label className={buttonClasses("primary", "w-full cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand", "lg")}>
+      <span aria-hidden="true">↑</span>
+      {label}
+      <input
+        type="file"
+        accept=".txt,text/plain"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFileChosen(file);
+          e.target.value = ""; // lets you pick the same file again
+        }}
+      />
+    </label>
+  );
+}

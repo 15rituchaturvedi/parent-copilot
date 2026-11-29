@@ -1,5 +1,7 @@
 "use client";
 
+import { Card } from "./ui";
+
 export type ProcessingStep = "parsing" | "analyzing";
 
 type Props = {
@@ -9,7 +11,7 @@ type Props = {
   peopleCount: number;
 };
 
-/** Screen 2: shows the three steps from the sketch while the chat is processed. */
+/** Shows the three steps from the sketch while the chat is processed. */
 export default function ProcessingScreen({ fileName, step, messageCount, peopleCount }: Props) {
   const steps = [
     { label: "Upload .txt file", detail: fileName, state: "done" },
@@ -26,8 +28,10 @@ export default function ProcessingScreen({ fileName, step, messageCount, peopleC
   ] as const;
 
   return (
-    <section aria-live="polite" className="flex flex-col gap-5 rounded-2xl border border-line bg-card p-5">
-      <h2 className="text-2xl font-bold">Reading your chat</h2>
+    <Card className="flex flex-col gap-5">
+      <h1 className="text-title" aria-live="polite">
+        Reading your chat
+      </h1>
       <ol className="flex flex-col gap-4">
         {steps.map((s) => (
           <li key={s.label} className="grid grid-cols-[26px_1fr] items-start gap-3">
@@ -39,20 +43,16 @@ export default function ProcessingScreen({ fileName, step, messageCount, peopleC
           </li>
         ))}
       </ol>
-    </section>
+    </Card>
   );
 }
 
 function StepDot({ state }: { state: "done" | "running" | "waiting" }) {
   if (state === "done") {
-    return (
-      <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-done text-xs font-bold text-white">✓</span>
-    );
+    return <span className="mt-0.5 grid size-6 place-items-center rounded-full bg-done text-caption font-bold text-on-brand">✓</span>;
   }
   if (state === "running") {
-    return (
-      <span className="mt-0.5 size-6 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" />
-    );
+    return <span className="mt-0.5 size-6 animate-spin rounded-full border-2 border-brand border-t-transparent motion-reduce:animate-none" />;
   }
   return <span className="mt-0.5 size-6 rounded-full border-2 border-line" />;
 }
