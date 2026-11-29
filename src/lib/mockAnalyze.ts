@@ -4,10 +4,9 @@ import type { ActionItem, Category, ChatMessage } from "./types";
 /*
   MOCK ANALYSIS: no AI is used here.
 
-  This file stands in for the AI step. It uses simple keyword rules so the
-  rest of the app (cards, sources, Confirm/Dismiss) can be built and tested
-  with any uploaded chat. It returns exactly the shape the AI will return
-  later, so swapping it out means changing only `analyzeChat` below.
+  This is the demo analysis, used when no AI is set up or the AI call fails
+  (see analyze.ts). It uses simple keyword rules and returns exactly the same
+  shape as the AI does.
 
   Rules, in short:
   1. Skip system lines, media, and short replies like "Thank you ma'am".
@@ -164,13 +163,4 @@ export function findActionItems(messages: ChatMessage[]): ActionItem[] {
   }
 
   return items;
-}
-
-/**
- * The analysis step the screens call.
- * Later, replace the body with a call to the AI that returns ActionItem[].
- */
-export async function analyzeChat(messages: ChatMessage[]): Promise<ActionItem[]> {
-  await new Promise((resolve) => setTimeout(resolve, 1200)); // pretend to think
-  return findActionItems(messages);
 }

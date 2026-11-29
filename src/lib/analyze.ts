@@ -1,0 +1,81 @@
+import { findActionItems } from "./mockAnalyze";
+import type { MessageForAI } from "./aiPrompt";
+import type { ActionItem, ChatMessage } from "./types";
+
+/*
+  The analysis step the screens call.
+
+  It asks the server's AI (src/app/api/analyze/route.ts). If no AI is set up,
+  or the AI call fails (for example the credits ran out), it falls back to the
+  keyword demo in mockAnalyze.ts, so the app always shows something.
+*/
+
+export type AnalysisResult = {
+  items: ActionItem[];
+  mode: "ai" | "demo";
+  problem: string | null; // why AI wasn't used, in words for the parent
+};
+
+const MAX_CHARS = 380_000; // stay under the server's limit; the newest messages are kept
+
+const PROBLEMS: Record<string, string> = {
+  credits: "AI analysis is paused because the AI credits have run out.",
+  key: "AI analysis isn't set up correctly (the API key was refused).",
+  busy: "The AI service is busy right now. Try again in a few minutes.",
+  setup: "AI analysis isn't fully set up yet.",
+  other: "AI analysis didn't work for this chat.",
+};
+
+/** Asks the server whether an AI key is set up. */
+export async function isAiEnabled(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/analyze");
+    return ((await response.json()) as { enabled?: boolean }).enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function analyzeChat(messages: ChatMessage[]): Promise<AnalysisResult> {
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: messagesForAI(messages) }),
+    });
+    const data = (await response.json()) as { mode?: string; items?: ActionItem[]; reason?: string };
+    if (data.mode === "ai" && Array.isArray(data.items)) return { items: data.items, mode: "ai", problem: null };
+    if (data.mode === "off") return demo(messages, null);
+    return demo(messages, PROBLEMS[data.reason ?? "other"] ?? PROBLEMS.other);
+  } catch {
+    return demo(messages, "Couldn't reach the AI service. Check your internet connection.");
+  }
+}
+
+async function demo(messages: ChatMessage[], problem: string | null): Promise<AnalysisResult> {
+  await new Promise((resolve) => setTimeout(resolve, 800)); // so the "Find what matters" step is visible
+  return { items: findActionItems(messages), mode: "demo", problem };
+}
+
+/** Keeps real messages only, newest last, and trims the oldest if the chat is very long. */
+export function messagesForAI(messages: ChatMessage[]): MessageForAI[] {
+  const result: MessageForAI[] = [];
+  let chars = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.isSystem || m.isMedia || !m.sender) continue;
+    const item = { id: m.id, time: formatTime(m.sentAt), sender: m.sender, text: m.text };
+    chars += item.time.length + item.sender.length + item.text.length + 12;
+    if (chars > MAX_CHARS) break;
+    result.unshift(item);
+  }
+  return result;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "Sun 22/11/2026 18:05": weekday included so the AI can work out "on Thursday". */
+function formatTime(d: Date): string {
+  return `${WEEKDAYS[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

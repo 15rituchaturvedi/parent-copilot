@@ -2,7 +2,7 @@ import type { ChatMessage, ChildBrief, Profile } from "./types";
 
 /*
   Saves the profile and each child's brief in the browser (localStorage).
-  Nothing leaves the phone. Clearing the browser's site data wipes it.
+  Nothing is saved online. Clearing the browser's site data wipes it.
   Every read and write is wrapped in try/catch because private browsing
   or a full storage can make localStorage throw.
 */

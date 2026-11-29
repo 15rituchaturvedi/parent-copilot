@@ -2,7 +2,7 @@
 
 Upload an exported WhatsApp school-group chat (.txt) and see only what you need to know or do. Every item shows the message it came from.
 
-**This version uses mocked analysis.** No AI is connected yet. Simple keyword rules in `src/lib/mockAnalyze.ts` stand in for the AI and return the same data shape the AI will return later.
+**AI is optional.** With an AI key set (see "Turning on AI" below), the chat is analysed by Claude or Gemini on the server. Without a key, or if the AI call fails, simple keyword rules in `src/lib/mockAnalyze.ts` are used instead (the "demo").
 
 ## Run it
 
@@ -18,7 +18,7 @@ Open http://localhost:3000 (it's designed for a phone-width screen, about 390px;
 ## Checks
 
 ```bash
-npm test           # parser and mock analysis tests
+npm test           # parser, demo analysis and AI answer-checking tests
 npm run typecheck  # TypeScript
 npm run lint       # ESLint
 npm run build      # production build
@@ -35,7 +35,7 @@ after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <
 2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
 3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .txt file is read in the browser.
 4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.
-5. **Find what matters** (`mockAnalyze.ts`): keyword rules (no AI yet). Corrections update earlier items.
+5. **Find what matters** (`analyze.ts`): the phone sends the messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
 6. **Brief** (`BriefScreen`): grouped as Needs action, Upcoming, Remember and FYI (`lib/brief.ts`).
 7. **Detail** (`DetailScreen`): the item, Confirm/Dismiss, every source message and the chat around it.
 
@@ -56,7 +56,11 @@ src/
                             ProcessingScreen, BriefScreen, DetailScreen
   lib/types.ts              ChatMessage, ActionItem, Profile, Child, ChildBrief
   lib/parseWhatsApp.ts      .txt -> messages
-  lib/mockAnalyze.ts        messages -> action items (swap for AI later)
+  lib/analyze.ts            asks the AI route, falls back to the demo
+  lib/mockAnalyze.ts        keyword demo: messages -> action items
+  lib/aiPrompt.ts           AI instructions, answer shape, checking the answer
+  lib/aiProviders.ts        calls Claude or Gemini (server only, reads the keys)
+  app/api/analyze/route.ts  the server route the phone calls
   lib/urgency.ts, brief.ts  red/orange/later and the four brief groups
   lib/storage.ts            saving on the device
   lib/dates.ts, labels.ts   helpers
@@ -65,10 +69,26 @@ samples/                    test chats to upload
 tests/                      Vitest tests
 ```
 
-## Next step: connecting AI
+## Turning on AI
 
-Replace the body of `analyzeChat` in `src/lib/mockAnalyze.ts` with an AI call that returns `ActionItem[]`. The screens don't need to change.
+The AI is chosen with settings, not code. Locally, put them in a file called `.env.local` in the project folder (it is never committed). On Vercel, add them under **Project → Settings → Environment Variables**, then redeploy.
+
+| Setting | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Key from console.anthropic.com. Turns on Claude. |
+| `GEMINI_API_KEY` | Key from aistudio.google.com. Turns on Gemini. |
+| `AI_PROVIDER` | Optional: `claude` or `gemini`, if both keys are set. |
+| `AI_MODEL` | Which model. Optional for Claude (default `claude-opus-5-5`; `claude-haiku-5-5` is the cheapest). Required for Gemini. |
+
+Example `.env.local`:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+AI_MODEL=claude-haiku-5-5
+```
+
+With no key, the app works as before with the keyword demo. If the AI call fails (credits used up, wrong key, service busy), the brief says why and shows demo results.
 
 ## Not in this version
 
-Logins, a database, AI, calendar sync, WhatsApp integration, .zip, photo, PDF or audio files, syncing between devices, and dark mode.
+Logins, a database, calendar sync, WhatsApp integration, .zip, photo, PDF or audio files, syncing between devices, and dark mode.

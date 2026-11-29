@@ -5,13 +5,14 @@ import { buttonClasses, Button, Card, Label, Notice } from "./ui";
 
 type Props = {
   childName: string;
+  aiEnabled: boolean;
   error: string | null;
   onFileChosen: (file: File) => void;
   onTrySample: () => void;
 };
 
 /** A child's screen before any chat is saved: explains and offers the upload. */
-export default function UploadPanel({ childName, error, onFileChosen, onTrySample }: Props) {
+export default function UploadPanel({ childName, aiEnabled, error, onFileChosen, onTrySample }: Props) {
   const [isDragging, setIsDragging] = useState(false);
 
   return (
@@ -70,7 +71,11 @@ export default function UploadPanel({ childName, error, onFileChosen, onTrySampl
         </ol>
       </details>
 
-      <p className="text-center text-sm text-muted">Your chat is read on your device only. Nothing is uploaded or saved online.</p>
+      <p className="text-center text-sm text-muted">
+        {aiEnabled
+          ? "The chat's text is sent to an AI service to find what matters. Results are saved on this phone only."
+          : "Your chat is read on your device only. Nothing is uploaded or saved online."}
+      </p>
     </Card>
   );
 }

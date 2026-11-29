@@ -12,6 +12,7 @@ type Props = {
   parentName: string;
   greeting: string; // "Good morning" etc., worked out by the page
   brief: ChildBrief;
+  aiProblem: string | null; // why AI wasn't used for this chat, if it was tried
   error: string | null;
   onOpenItem: (itemId: string) => void;
   onSetStatus: (itemId: string, status: ItemStatus) => void;
@@ -26,7 +27,7 @@ const GROUP_TITLES: Record<BriefGroup, { title: string; color: string }> = {
 };
 
 /** A child's brief: everything found in their class chat, in four groups. */
-export default function BriefScreen({ childName, parentName, greeting, brief, error, onOpenItem, onSetStatus, onFileChosen }: Props) {
+export default function BriefScreen({ childName, parentName, greeting, brief, aiProblem, error, onOpenItem, onSetStatus, onFileChosen }: Props) {
   const asOf = fromIsoDate(brief.asOf);
   const statusOf = (item: ActionItem) => brief.statuses[item.id] ?? "open";
   const visible = brief.items.filter((i) => statusOf(i) !== "dismissed");
@@ -49,7 +50,15 @@ export default function BriefScreen({ childName, parentName, greeting, brief, er
         </p>
       </div>
 
-      <Notice tone="warning">Demo version: found with simple keyword rules, not AI yet. It can miss things.</Notice>
+      {brief.analysis === "ai" ? (
+        <Notice tone="info">Found by AI. It can make mistakes, so check the source messages.</Notice>
+      ) : (
+        <Notice tone="warning">
+          {aiProblem
+            ? `${aiProblem} Showing keyword demo results instead, which can miss things.`
+            : "Demo version: found with simple keyword rules, not AI. It can miss things."}
+        </Notice>
+      )}
 
       {GROUP_ORDER.map((group) =>
         groups[group].length === 0 ? null : (
