@@ -27,7 +27,7 @@ export type Urgency = "red" | "orange" | "later";
 /** What the parent decided to do with an item on the results screen. */
 export type ItemStatus = "open" | "confirmed" | "dismissed";
 
-/** One thing the analysis surfaced. The real AI will return this same shape. */
+/** One thing the analysis surfaced. The AI and the keyword demo both return this shape. */
 export type ActionItem = {
   id: string;
   title: string; // e.g. "Costume Day"
@@ -60,6 +60,7 @@ export type ChildBrief = {
   messageCount: number;
   peopleCount: number;
   items: ActionItem[];
+  analysis?: "ai" | "demo"; // how the items were found (older saved briefs: demo)
   statuses: Record<string, ItemStatus>;
   // Only the messages the items point to, plus a few around each, to keep storage small.
   messages: ChatMessage[];

@@ -19,7 +19,7 @@ import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingSc
 import BriefScreen from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
-import { analyzeChat } from "@/lib/mockAnalyze";
+import { analyzeChat, isAiEnabled } from "@/lib/analyze";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -42,6 +42,8 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState("Hello");
   const [processing, setProcessing] = useState({ fileName: "", messageCount: 0, peopleCount: 0 });
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiProblem, setAiProblem] = useState<string | null>(null); // why the last chat got demo results
 
   // On first load, read what's saved in this browser.
   useEffect(() => {
@@ -52,6 +54,7 @@ export default function Page() {
     setProfile(saved);
     setBriefs(savedBriefs);
     setView(saved ? { name: "welcome" } : { name: "profile" });
+    isAiEnabled().then(setAiEnabled); // changes the privacy note on the upload screen
   }, []);
 
   function goTo(next: View) {
@@ -73,6 +76,7 @@ export default function Page() {
     const hour = new Date().getHours();
     setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
     setError(null);
+    setAiProblem(null);
     goTo({ name: "child", childId });
   }
 
@@ -92,7 +96,7 @@ export default function Page() {
     setProcessing({ fileName, messageCount: messages.length, peopleCount });
 
     goTo({ name: "processing", childId, step: "analyzing" });
-    const items = await analyzeChat(messages);
+    const { items, mode, problem } = await analyzeChat(messages);
 
     const brief: ChildBrief = {
       fileName,
@@ -100,12 +104,14 @@ export default function Page() {
       messageCount: messages.length,
       peopleCount,
       items,
+      analysis: mode,
       statuses: {},
       messages: keepNeededMessages(messages, items.flatMap((i) => i.sourceMessageIds)),
     };
     if (!saveBrief(childId, brief)) {
       setError("Couldn't save these results on this phone, so they'll be gone if you leave the page.");
     }
+    setAiProblem(problem);
     setBriefs((all) => ({ ...all, [childId]: brief }));
     goTo({ name: "child", childId });
   }
@@ -157,6 +163,7 @@ export default function Page() {
         parentName={profile.parentName}
         greeting={greeting}
         brief={brief}
+        aiProblem={aiProblem}
         error={error}
         onOpenItem={(itemId) => goTo({ name: "detail", childId: child.id, itemId })}
         onSetStatus={(itemId, status) => setStatus(child.id, itemId, status)}
@@ -165,6 +172,7 @@ export default function Page() {
     ) : (
       <UploadPanel
         childName={child.name}
+        aiEnabled={aiEnabled}
         error={error}
         onFileChosen={(file) => handleFile(child.id, file)}
         onTrySample={() => processChat(child.id, SAMPLE_CHAT, SAMPLE_CHAT_NAME)}
