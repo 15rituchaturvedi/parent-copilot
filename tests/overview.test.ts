@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysAgo } from "../src/lib/dates";
-import { capitalise } from "../src/lib/labels";
+import { capitalise, firstName } from "../src/lib/labels";
 
 describe("overview helpers", () => {
   const today = new Date(2026, 10, 30);
@@ -13,5 +13,6 @@ describe("overview helpers", () => {
   it("capitalises names", () => {
     expect(capitalise("atharv")).toBe("Atharv");
     expect(capitalise(" gaurang chaturvedi ")).toBe("Gaurang Chaturvedi");
+    expect(firstName("gaurang chaturvedi")).toBe("Gaurang");
   });
 });

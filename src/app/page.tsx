@@ -13,7 +13,7 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import ProfileScreen from "@/components/ProfileScreen";
-import { capitalise } from "@/lib/labels";
+import { capitalise, firstName } from "@/lib/labels";
 import WelcomeScreen, { type ChildCounts } from "@/components/WelcomeScreen";
 import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
@@ -194,7 +194,7 @@ export default function Page() {
     content = brief ? (
       <BriefScreen
         childName={capitalise(child.name)}
-        parentName={profile.parentName}
+        parentName={firstName(profile.parentName)}
         greeting={greeting}
         brief={brief}
         aiProblem={aiProblem}

@@ -54,3 +54,8 @@ export function dueLabel(item: ActionItem, asOf: Date): string {
 export function capitalise(name: string): string {
   return name.trim().replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
 }
+
+/** "Gaurang Chaturvedi" -> "Gaurang" */
+export function firstName(name: string): string {
+  return capitalise(name).split(/\s+/)[0] ?? "";
+}
