@@ -37,10 +37,13 @@ export default function ProfileScreen({ initial, onSave }: Props) {
       <div className="flex flex-col gap-2">
         <h1 className="text-display">{initial ? "Edit profile" : "Create Parent Profile"}</h1>
         <p className="text-muted">Add your details and each child&apos;s school info so we can personalise your daily brief.</p>
+        <p className="text-sm text-muted">
+          Fields marked <span className="text-urgent">*</span> are required.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        <Field id="parent-name" label="Parent Name" value={parentName} placeholder="Enter your name" onChange={(v) => {
+        <Field id="parent-name" label="Parent Name" required value={parentName} placeholder="Enter your name" onChange={(v) => {
             setParentName(v);
             setError(null);
           }} />
@@ -61,9 +64,9 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                   </Button>
                 )}
               </div>
-              <Field id={`${child.id}-name`} label="Child Name" value={child.name} placeholder="Enter your child's name" onChange={(v) => updateChild(index, "name", v)} />
-              <Field id={`${child.id}-grade`} label="Grade" value={child.grade} placeholder="e.g. Grade 4" onChange={(v) => updateChild(index, "grade", v)} />
-              <Field id={`${child.id}-school`} label="School" value={child.school} placeholder="School name" onChange={(v) => updateChild(index, "school", v)} />
+              <Field id={`${child.id}-name`} label="Child Name" required value={child.name} placeholder="Enter your child's name" onChange={(v) => updateChild(index, "name", v)} />
+              <Field id={`${child.id}-grade`} label="Grade" optional value={child.grade} placeholder="e.g. Grade 4" onChange={(v) => updateChild(index, "grade", v)} />
+              <Field id={`${child.id}-school`} label="School" optional value={child.school} placeholder="School name" onChange={(v) => updateChild(index, "school", v)} />
             </Card>
             ))}
           </div>
@@ -83,18 +86,29 @@ export default function ProfileScreen({ initial, onSave }: Props) {
   );
 }
 
-type FieldProps = { id: string; label: string; value: string; placeholder: string; onChange: (value: string) => void };
+type FieldProps = {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+  required?: boolean; // the parent must fill it in
+  optional?: boolean; // shows "(optional)" after the label
+};
 
-function Field({ id, label, value, placeholder, onChange }: FieldProps) {
+function Field({ id, label, value, placeholder, onChange, required, optional }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
+        {required && <span className="text-urgent"> *</span>}
+        {optional && <span className="font-normal text-muted"> (optional)</span>}
       </label>
       <input
         id={id}
         value={value}
         placeholder={placeholder}
+        required={required}
         onChange={(e) => onChange(e.target.value)}
         className="min-h-12 rounded-xl border border-line bg-card px-4 text-body placeholder:text-muted"
       />
