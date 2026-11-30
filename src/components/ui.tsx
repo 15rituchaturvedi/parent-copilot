@@ -32,8 +32,8 @@ export function buttonClasses(variant: ButtonVariant, className = "", size: "md"
   const height = size === "lg" ? "min-h-14 text-heading" : "min-h-11";
   const base = `inline-flex ${height} items-center justify-center gap-2 font-semibold`;
   const styles: Record<ButtonVariant, string> = {
-    primary: "rounded-full bg-brand px-5 text-on-brand",
-    secondary: "rounded-full border border-line bg-card px-5 text-brand",
+    primary: "rounded-full bg-brand px-5 text-on-brand shadow-md",
+    secondary: "rounded-full border border-brand/40 bg-card px-5 text-brand shadow-sm",
     soft: "rounded-full border border-brand bg-brand-soft px-5 text-brand",
     link: "px-1 text-brand underline underline-offset-4",
     text: "px-1 text-brand",

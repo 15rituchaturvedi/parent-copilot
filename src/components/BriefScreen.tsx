@@ -219,8 +219,8 @@ function NextUpCard({ item, asOf, onOpen, onDone, onCalendar }: NextUpProps) {
         <span className="opacity-90">{item.action}</span>
       </button>
       <div className="flex gap-2">
-        <button type="button" onClick={onDone} className="min-h-11 flex-1 rounded-full bg-white px-4 font-semibold text-brand">
-          ✓ Done
+        <button type="button" onClick={onDone} className="min-h-11 flex-1 rounded-full bg-white px-4 font-semibold text-brand shadow-md">
+          Mark done
         </button>
         {item.date && (
           <button type="button" onClick={onCalendar} className="min-h-11 flex-1 rounded-full border border-white/60 px-4 font-semibold">
