@@ -23,14 +23,23 @@ export function pickChatFile(names: string[]): string | null {
   );
 }
 
-/** Returns the chat's file name and text, or null if the zip has no chat file. */
-export function chatFromZip(zipBytes: Uint8Array): { name: string; text: string } | null {
-  // First pass reads only the list of names (the filter unpacks nothing).
+/** Thrown when the chat inside a zip would unpack to more than the allowed size. */
+export class ChatTooBigError extends Error {}
+
+/**
+ * Returns the chat's file name and text, or null if the zip has no chat file.
+ * Throws ChatTooBigError if the chat would unpack to more than maxChatSize bytes
+ * (a guard against "zip bombs": tiny zips that unpack to huge files).
+ */
+export function chatFromZip(zipBytes: Uint8Array, maxChatSize = Infinity): { name: string; text: string } | null {
+  // First pass reads only the list of names and sizes (the filter unpacks nothing).
   const names: string[] = [];
-  unzipSync(zipBytes, { filter: (f) => (names.push(f.name), false) });
+  const sizes: Record<string, number> = {};
+  unzipSync(zipBytes, { filter: (f) => (names.push(f.name), (sizes[f.name] = f.originalSize), false) });
 
   const chosen = pickChatFile(names);
   if (!chosen) return null;
+  if (sizes[chosen] > maxChatSize) throw new ChatTooBigError();
 
   // Second pass unpacks just the chat file.
   const files = unzipSync(zipBytes, { filter: (f) => f.name === chosen });

@@ -21,7 +21,9 @@ import BriefScreen, { type BriefTab } from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
-import { chatFromZip, isZip } from "@/lib/zipChat";
+import { readChatFile } from "@/lib/chatFile";
+import { clearSharedFile, loadSharedFile, shareErrorMessage } from "@/lib/sharedFile";
+import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { groupItems } from "@/lib/brief";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
@@ -34,10 +36,11 @@ type View =
   | { name: "welcome" }
   | { name: "child"; childId: string } // shows the upload panel or the brief
   | { name: "processing"; childId: string; step: ProcessingStep }
-  | { name: "detail"; childId: string; itemId: string };
+  | { name: "detail"; childId: string; itemId: string }
+  | ({ name: "shared" } & SharedChat); // a chat shared from WhatsApp, waiting for the parent to confirm
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
-const MAX_ZIP_SIZE = 200 * 1024 * 1024; // a zip can include photos and voice notes, which we skip
+/** A chat file shared to Yaadly from Android's Share menu, or why it couldn't be received. */
+type SharedChat = { file: File | null; error: string | null };
 
 export default function Page() {
   const [view, setView] = useState<View>({ name: "loading" });
@@ -49,6 +52,7 @@ export default function Page() {
   const [processing, setProcessing] = useState({ fileName: "", messageCount: 0, peopleCount: 0 });
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiProblem, setAiProblem] = useState<string | null>(null); // why the last chat got demo results
+  const [pendingShare, setPendingShare] = useState<SharedChat | null>(null); // a share that arrived before the profile was set up
 
   // On first load, read what's saved in this browser.
   useEffect(() => {
@@ -60,6 +64,25 @@ export default function Page() {
     setBriefs(savedBriefs);
     setView(saved ? { name: "welcome" } : { name: "profile" });
     isAiEnabled().then(setAiEnabled); // changes the privacy note on the upload screen
+
+    // A chat shared from WhatsApp arrives as /?shared=1 (or /?shared=error&reason=…),
+    // with the file waiting on this device (see public/sw.js).
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get("shared");
+    if (shared) window.history.replaceState(null, "", "/"); // so a reload doesn't repeat it
+    (async () => {
+      let share: SharedChat | null = null;
+      if (shared === "error") {
+        share = { file: null, error: shareErrorMessage(params.get("reason")) };
+      } else {
+        const file = await loadSharedFile(); // also picks up a share the parent hasn't confirmed yet
+        if (file) share = { file, error: null };
+        else if (shared === "1") share = { file: null, error: shareErrorMessage(null) };
+      }
+      if (!share) return;
+      if (saved) setView({ name: "shared", ...share });
+      else setPendingShare(share); // set up the profile first, then come back to it
+    })();
   }, []);
 
   function goTo(next: View) {
@@ -74,13 +97,15 @@ export default function Page() {
     }
     saveProfile(next);
     setProfile(next);
+    if (pendingShare) {
+      setPendingShare(null);
+      return goTo({ name: "shared", ...pendingShare });
+    }
     goTo({ name: "welcome" });
   }
 
   function openChild(childId: string) {
-    const hour = new Date().getHours();
-    // Uses the phone's own clock. Late at night (10 pm to 5 am) it just says "Hi".
-    setGreeting(hour < 5 || hour >= 22 ? "Hi" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+    setGreeting(greetingNow());
     setError(null);
     setAiProblem(null);
     setBriefTab("todo");
@@ -127,25 +152,23 @@ export default function Page() {
   }
 
   async function handleFile(childId: string, file: File) {
-    // Phones don't always name or label a zip as ".zip", so we check the
-    // file's first bytes instead: every zip file starts with "PK".
-    const start = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    if (isZip(start)) {
-      if (file.size > MAX_ZIP_SIZE) return setError("That zip is over 200 MB. Export the chat again with “Without media” and try again.");
-      let chat: { name: string; text: string } | null = null;
-      try {
-        chat = chatFromZip(new Uint8Array(await file.arrayBuffer()));
-      } catch {
-        return setError("Couldn't open that zip file. Try exporting the chat again.");
-      }
-      if (!chat) return setError("No chat file found in that zip. It should contain a .txt file from WhatsApp.");
-      return processChat(childId, chat.text, chat.name);
-    }
-    if (/^(image|video|audio)\//.test(file.type) || file.type === "application/pdf") {
-      return setError("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
-    }
-    if (file.size > MAX_FILE_SIZE) return setError("That file is over 10 MB. Export the chat “Without media” and try again.");
-    processChat(childId, await file.text(), file.name);
+    const chat = await readChatFile(file);
+    if (!chat.ok) return setError(chat.message);
+    processChat(childId, chat.text, chat.name);
+  }
+
+  /** The parent checked a shared chat and tapped Analyse: the same steps as an upload. */
+  async function analyseSharedChat(childId: string, file: File) {
+    const chat = await readChatFile(file);
+    await clearSharedFile();
+    if (!chat.ok) return goTo({ name: "shared", file: null, error: chat.message });
+    setGreeting(greetingNow());
+    processChat(childId, chat.text, chat.name);
+  }
+
+  async function leaveSharedChat(next: View) {
+    await clearSharedFile();
+    goTo(next);
   }
 
   function setStatus(childId: string, itemId: string, status: ItemStatus) {
@@ -188,6 +211,19 @@ export default function Page() {
     }
     content = (
       <WelcomeScreen profile={profile} savedCounts={savedCounts} onOpenChild={openChild} onEditProfile={() => goTo({ name: "profile" })} />
+    );
+  } else if (view.name === "shared" && profile) {
+    const children = profile.children;
+    content = (
+      <ShareConfirmScreen
+        file={view.file}
+        error={view.error}
+        kids={children}
+        hasBrief={(id) => Boolean(briefs[id])}
+        onAnalyse={(id) => view.file && analyseSharedChat(id, view.file)}
+        onCancel={() => leaveSharedChat({ name: "welcome" })}
+        onUploadInstead={() => leaveSharedChat(children.length === 1 ? { name: "child", childId: children[0].id } : { name: "welcome" })}
+      />
     );
   } else if (view.name === "processing") {
     content = <ProcessingScreen step={view.step} {...processing} />;
@@ -241,6 +277,12 @@ export default function Page() {
       <main className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-6xl flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
     </>
   );
+}
+
+/** Uses the device's own clock. Late at night (10 pm to 5 am) it just says "Hi". */
+function greetingNow(): string {
+  const hour = new Date().getHours();
+  return hour < 5 || hour >= 22 ? "Hi" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 }
 
 function wait(ms: number) {

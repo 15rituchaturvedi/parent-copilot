@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700"] });
@@ -8,6 +9,8 @@ const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight
 export const metadata: Metadata = {
   title: "Yaadly",
   description: "Upload your school WhatsApp group and see only what you need to know or do.",
+  appleWebApp: { title: "Yaadly" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -19,7 +22,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${poppins.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans text-body">{children}</body>
+      <body className="min-h-full font-sans text-body">
+        {children}
+        <RegisterServiceWorker />
+      </body>
     </html>
   );
 }

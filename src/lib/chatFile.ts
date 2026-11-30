@@ -1,0 +1,51 @@
+/*
+  Checks a chat file and reads its text. Used by both ways a chat arrives:
+  the Upload button, and sharing from WhatsApp through Android's Share menu.
+
+  The file is treated as untrusted: we look at what's inside it, not just
+  its name or label, and we limit its size. It is only ever read as text.
+
+  Keep the size limits in step with public/sw.js.
+*/
+import { ChatTooBigError, chatFromZip, isZip } from "./zipChat";
+
+export const MAX_TEXT_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
+export const MAX_ZIP_SIZE = 200 * 1024 * 1024; // a zip can include photos and voice notes, which we skip
+
+export type ChatFileResult = { ok: true; name: string; text: string } | { ok: false; message: string };
+
+const fail = (message: string): ChatFileResult => ({ ok: false, message });
+
+/** Reads the chat text out of a .txt or .zip WhatsApp export, or says why it can't. */
+export async function readChatFile(file: File): Promise<ChatFileResult> {
+  if (file.size === 0) return fail("That file is empty. Export the chat again and try again.");
+
+  // Phones don't always name or label a zip as ".zip", so we check the
+  // file's first bytes instead: every zip file starts with "PK".
+  const start = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (isZip(start)) {
+    if (file.size > MAX_ZIP_SIZE) return fail("That zip is over 200 MB. Export the chat again with “Without media” and try again.");
+    let chat: { name: string; text: string } | null = null;
+    try {
+      chat = chatFromZip(new Uint8Array(await file.arrayBuffer()), MAX_TEXT_SIZE);
+    } catch (error) {
+      if (error instanceof ChatTooBigError) return fail("The chat in that zip is over 10 MB. Export a smaller chat and try again.");
+      return fail("Couldn't open that zip file. Try exporting the chat again.");
+    }
+    if (!chat) return fail("No chat file found in that zip. It should contain a .txt file from WhatsApp.");
+    return { ok: true, ...chat };
+  }
+
+  if (/^(image|video|audio)\//.test(file.type) || file.type === "application/pdf") {
+    return fail("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
+  }
+  if (file.name.toLowerCase().endsWith(".zip")) return fail("Couldn't open that zip file. Try exporting the chat again.");
+  if (file.size > MAX_TEXT_SIZE) return fail("That file is over 10 MB. Export the chat “Without media” and try again.");
+
+  const text = await file.text();
+  // Text files never contain a "null" character; programs, images and other binary files do.
+  if (text.includes("\u0000")) {
+    return fail("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
+  }
+  return { ok: true, name: file.name, text };
+}
