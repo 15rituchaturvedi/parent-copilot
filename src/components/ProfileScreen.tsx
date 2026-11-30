@@ -9,79 +9,167 @@ type Props = {
   onSave: (profile: Profile) => void;
 };
 
-const emptyChild = (): Child => ({ id: `child-${Date.now()}-${Math.round(Math.random() * 1e6)}`, name: "", grade: "", school: "" });
+const emptyChild = (): Child => ({
+  id: `child-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
+  name: "",
+  grade: "",
+  school: "",
+});
 
 /** Registration: the parent's name and one or more children. */
 export default function ProfileScreen({ initial, onSave }: Props) {
   const [parentName, setParentName] = useState(initial?.parentName ?? "");
-  const [children, setChildren] = useState<Child[]>(() => (initial?.children.length ? initial.children : [emptyChild()]));
+  const [children, setChildren] = useState<Child[]>(() =>
+    initial?.children.length ? initial.children : [emptyChild()],
+  );
   const [error, setError] = useState<string | null>(null);
 
-  function updateChild(index: number, field: keyof Omit<Child, "id">, value: string) {
+  function updateChild(
+    index: number,
+    field: keyof Omit<Child, "id">,
+    value: string,
+  ) {
     setError(null);
-    setChildren((list) => list.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
+    setChildren((list) =>
+      list.map((c, i) => (i === index ? { ...c, [field]: value } : c)),
+    );
   }
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const cleaned = children
-      .map((c) => ({ ...c, name: c.name.trim(), grade: c.grade.trim(), school: c.school.trim() }))
+      .map((c) => ({
+        ...c,
+        name: c.name.trim(),
+        grade: c.grade.trim(),
+        school: c.school.trim(),
+      }))
       .filter((c) => c.name);
     if (!parentName.trim()) return setError("Please enter your name.");
-    if (cleaned.length === 0) return setError("Please add at least one child's name.");
+    if (cleaned.length === 0)
+      return setError("Please add at least one child's name.");
     onSave({ parentName: parentName.trim(), children: cleaned });
   }
 
   return (
-    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-3xl">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-display">{initial ? "Edit profile" : "Create Parent Profile"}</h1>
-        <p className="text-muted">Add your details and each child&apos;s school info so we can personalise your daily brief.</p>
+    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-3xl md:gap-4">
+      <div className="flex flex-col gap-2 md:gap-1">
+        <h1 className="text-display">
+          {initial ? "Edit profile" : "Create Parent Profile"}
+        </h1>
+        <p className="text-muted">
+          Add your details and each child&apos;s school info so we can
+          personalise your daily brief.
+        </p>
         <p className="text-sm text-muted">
           Fields marked <span className="text-urgent">*</span> are required.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        <Field id="parent-name" label="Parent Name" required value={parentName} placeholder="Enter your name" onChange={(v) => {
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-5 md:gap-4"
+        noValidate
+      >
+        <Field
+          id="parent-name"
+          label="Parent Name"
+          required
+          value={parentName}
+          placeholder="Enter your name"
+          onChange={(v) => {
             setParentName(v);
             setError(null);
-          }} />
+          }}
+        />
 
         <div className="flex flex-col gap-3">
           <Label className="text-brand">Children</Label>
-          <div className={`grid gap-3 ${children.length > 1 ? "md:grid-cols-2" : ""}`}>
+          <div
+            className={`grid gap-3 ${children.length > 1 ? "md:grid-cols-2" : ""}`}
+          >
             {children.map((child, index) => (
-            <Card key={child.id} padding="md" as="div" className="flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 font-semibold">
-                  <span className="grid size-8 place-items-center rounded-full bg-brand-soft text-sm text-brand">{index + 1}</span>
-                  {child.name.trim() || `Child ${index + 1}`}
-                </div>
+              <Card
+                key={child.id}
+                padding="md"
+                as="div"
+                className="flex flex-col gap-4 md:gap-3"
+              >
+                {/* With one child there is nothing to tell apart or remove, so the "Child 1" header is skipped. */}
                 {children.length > 1 && (
-                  <Button variant="link" className="text-sm" onClick={() => setChildren((list) => list.filter((_, i) => i !== index))}>
-                    Remove
-                  </Button>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 font-semibold">
+                      <span className="grid size-8 place-items-center rounded-full bg-brand-soft text-sm text-brand">
+                        {index + 1}
+                      </span>
+                      {child.name.trim() || `Child ${index + 1}`}
+                    </div>
+                    {children.length > 1 && (
+                      <Button
+                        variant="link"
+                        className="text-sm"
+                        onClick={() =>
+                          setChildren((list) =>
+                            list.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        Remove
+                      </Button>
+                    )}
+                  </div>
                 )}
-              </div>
-              <Field id={`${child.id}-name`} label="Child Name" required value={child.name} placeholder="Enter your child's name" onChange={(v) => updateChild(index, "name", v)} />
-              <Field id={`${child.id}-grade`} label="Grade" optional value={child.grade} placeholder="e.g. Grade 4" onChange={(v) => updateChild(index, "grade", v)} />
-              <Field id={`${child.id}-school`} label="School" optional value={child.school} placeholder="School name" onChange={(v) => updateChild(index, "school", v)} />
-            </Card>
+                <Field
+                  id={`${child.id}-name`}
+                  label="Child Name"
+                  required
+                  value={child.name}
+                  placeholder="Enter your child's name"
+                  onChange={(v) => updateChild(index, "name", v)}
+                />
+                {/* On wider screens Grade and School sit side by side, so the form fits without scrolling. */}
+                <div className="grid gap-4 md:grid-cols-2 md:gap-3">
+                  <Field
+                    id={`${child.id}-grade`}
+                    label="Grade"
+                    optional
+                    value={child.grade}
+                    placeholder="e.g. Grade 4"
+                    onChange={(v) => updateChild(index, "grade", v)}
+                  />
+                  <Field
+                    id={`${child.id}-school`}
+                    label="School"
+                    optional
+                    value={child.school}
+                    placeholder="School name"
+                    onChange={(v) => updateChild(index, "school", v)}
+                  />
+                </div>
+              </Card>
             ))}
           </div>
-          <Button variant="soft" className="w-full" onClick={() => setChildren((list) => [...list, emptyChild()])}>
-            + Add a child
-          </Button>
         </div>
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <Button type="submit" size="lg" className="w-full">
-          Save profile
-        </Button>
+        {/* Side by side on wider screens; stacked on a phone. */}
+        <div className="flex flex-col gap-3 md:flex-row">
+          <Button
+            variant="soft"
+            size="lg"
+            className="w-full md:flex-1"
+            onClick={() => setChildren((list) => [...list, emptyChild()])}
+          >
+            + Add a child
+          </Button>
+          <Button type="submit" size="lg" className="w-full md:flex-1">
+            Save profile
+          </Button>
+        </div>
         <p className="text-center text-caption text-muted">
-          Saved on this device only. Clearing your browser data (history, cache or cookies) will remove it.
+          Saved on this device only. Clearing your browser data (history, cache
+          or cookies) will remove it.
         </p>
       </form>
     </Card>
@@ -98,13 +186,23 @@ type FieldProps = {
   optional?: boolean; // shows "(optional)" after the label
 };
 
-function Field({ id, label, value, placeholder, onChange, required, optional }: FieldProps) {
+function Field({
+  id,
+  label,
+  value,
+  placeholder,
+  onChange,
+  required,
+  optional,
+}: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
         {required && <span className="text-urgent"> *</span>}
-        {optional && <span className="font-normal text-muted"> (optional)</span>}
+        {optional && (
+          <span className="font-normal text-muted"> (optional)</span>
+        )}
       </label>
       <input
         id={id}
