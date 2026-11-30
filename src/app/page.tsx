@@ -79,7 +79,8 @@ export default function Page() {
 
   function openChild(childId: string) {
     const hour = new Date().getHours();
-    setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+    // Uses the phone's own clock. Late at night (10 pm to 5 am) it just says "Hi".
+    setGreeting(hour < 5 || hour >= 22 ? "Hi" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
     setError(null);
     setAiProblem(null);
     setBriefTab("todo");
