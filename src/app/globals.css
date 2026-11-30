@@ -60,6 +60,29 @@
     font-weight: 700;
     text-wrap: balance;
   }
+  /* Everything you can tap shows the hand pointer on a computer... */
+  button,
+  summary,
+  a[href],
+  label:has(input[type="file"]) {
+    cursor: pointer;
+  }
+  /* ...and on every screen gives a small "press" when tapped, so it feels like a button. */
+  button,
+  label:has(input[type="file"]) {
+    transition:
+      transform 0.1s ease,
+      box-shadow 0.15s ease,
+      filter 0.15s ease;
+  }
+  button:hover,
+  label:has(input[type="file"]):hover {
+    filter: brightness(0.97);
+  }
+  button:active,
+  label:has(input[type="file"]):active {
+    transform: scale(0.97);
+  }
   /* One keyboard focus ring for every button, link and field. */
   :focus-visible {
     outline: 3px solid var(--color-brand);
