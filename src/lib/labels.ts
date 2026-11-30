@@ -13,6 +13,18 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   reminder: "Reminder",
 };
 
+/** A small icon for each kind of item, so the list is quick to scan. */
+export const CATEGORY_ICONS: Record<Category, string> = {
+  deadline: "⏰",
+  event: "🎭",
+  bring: "🎒",
+  form: "📝",
+  payment: "💳",
+  homework: "📚",
+  schedule_change: "🔄",
+  reminder: "📌",
+};
+
 export const URGENCY_LABELS: Record<Urgency, string> = {
   red: "Urgent",
   orange: "This week",
