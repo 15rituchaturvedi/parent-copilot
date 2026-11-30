@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Parent Copilot",
+  title: "Yaadly",
   description: "Upload your school WhatsApp group and see only what you need to know or do.",
 };
 

@@ -11,7 +11,7 @@ export default function AppHeader({ backLabel, onBack }: { backLabel?: string; o
               <circle cx="19" cy="19" r="2.6" className="fill-soon" />
             </svg>
           </span>
-          Parent Copilot
+          Yaadly
         </div>
         {backLabel && onBack && (
           <button
