@@ -1,4 +1,4 @@
-/** The teal band at the top of every screen, with an optional back button. */
+/** The coloured band at the top of every screen, with an optional back button. */
 export default function AppHeader({ backLabel, onBack }: { backLabel?: string; onBack?: () => void }) {
   return (
     <header className="bg-gradient-to-br from-brand to-brand-light px-4 py-6">

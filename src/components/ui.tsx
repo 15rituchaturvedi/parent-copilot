@@ -12,7 +12,7 @@ type CardProps = {
   padding?: "md" | "lg"; // md for list items, lg for page panels
   className?: string;
   as?: "div" | "section" | "article";
-  highlighted?: boolean; // teal tint, e.g. the message an item came from
+  highlighted?: boolean; // brand tint, e.g. the message an item came from
 };
 
 export function Card({ children, padding = "lg", className = "", as: Tag = "section", highlighted = false }: CardProps) {
@@ -23,8 +23,8 @@ export function Card({ children, padding = "lg", className = "", as: Tag = "sect
 
 /* ---------- Button ---------- */
 
-// primary: main action. secondary: white with border. soft: teal tint.
-// link: underlined text. text: plain teal text (back buttons, "try a sample").
+// primary: main action. secondary: white with border. soft: brand tint.
+// link: underlined text. text: plain brand-colour text (back buttons, "try a sample").
 type ButtonVariant = "primary" | "secondary" | "soft" | "link" | "text";
 
 /** The classes for each button style. Also used on <label> for the file upload button. */
