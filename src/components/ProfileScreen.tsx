@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, Label, Notice } from "./ui";
+import { AVATARS, COLOURS, childColour, childEmoji } from "@/lib/avatars";
 import type { Child, Profile } from "@/lib/types";
 
 type Props = {
@@ -26,7 +27,7 @@ export default function ProfileScreen({ initial, onSave }: Props) {
 
   function updateChild(
     index: number,
-    field: keyof Omit<Child, "id">,
+    field: Exclude<keyof Child, "id">,
     value: string,
   ) {
     setError(null);
@@ -119,16 +120,18 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                     )}
                   </div>
                 )}
-                <Field
-                  id={`${child.id}-name`}
-                  label="Child Name"
-                  required
-                  value={child.name}
-                  placeholder="Enter your child's name"
-                  onChange={(v) => updateChild(index, "name", v)}
-                />
-                {/* On wider screens Grade and School sit side by side, so the form fits without scrolling. */}
-                <div className="grid gap-4 md:grid-cols-2 md:gap-3">
+                {/* With one child on a wider screen, Name, Grade and School sit side by side, so the form fits without scrolling. */}
+                <div
+                  className={`grid gap-4 md:gap-3 ${children.length > 1 ? "" : "md:grid-cols-3"}`}
+                >
+                  <Field
+                    id={`${child.id}-name`}
+                    label="Child Name"
+                    required
+                    value={child.name}
+                    placeholder="Enter your child's name"
+                    onChange={(v) => updateChild(index, "name", v)}
+                  />
                   <Field
                     id={`${child.id}-grade`}
                     label="Grade"
@@ -146,6 +149,11 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                     onChange={(v) => updateChild(index, "school", v)}
                   />
                 </div>
+                <AvatarPicker
+                  child={child}
+                  index={index}
+                  onPick={(field, value) => updateChild(index, field, value)}
+                />
               </Card>
             ))}
           </div>
@@ -212,6 +220,86 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         className="min-h-12 rounded-xl border border-line bg-card px-4 text-body placeholder:text-muted"
       />
+    </div>
+  );
+}
+
+type AvatarPickerProps = {
+  child: Child;
+  index: number;
+  onPick: (field: "avatar" | "colour", value: string) => void;
+};
+
+/** A preview circle (wider screens only), then a row of animals and a row of colours to choose from. */
+function AvatarPicker({ child, index, onPick }: AvatarPickerProps) {
+  const colour = childColour(child, index);
+  const emoji = childEmoji(child);
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        className={`hidden size-16 shrink-0 place-items-center rounded-full md:grid font-heading text-3xl font-bold ${colour.soft} ${colour.strong}`}
+        aria-hidden="true"
+      >
+        {emoji ?? (child.name.trim().charAt(0).toUpperCase() || "?")}
+      </span>
+      <div className="flex min-w-0 flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
+        <span className="text-sm font-semibold md:basis-full">
+          Avatar and colour{" "}
+          <span className="font-normal text-muted">(optional)</span>
+        </span>
+        <div
+          className="flex flex-wrap gap-1.5"
+          role="radiogroup"
+          aria-label="Avatar"
+        >
+          {AVATARS.map((a) => {
+            const picked = child.avatar === a.id;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                role="radio"
+                aria-checked={picked}
+                aria-label={a.name}
+                title={a.name}
+                onClick={() => onPick("avatar", picked ? "" : a.id)}
+                className={`grid size-11 place-items-center rounded-xl border-2 text-2xl ${
+                  picked
+                    ? `border-current ${colour.soft} ${colour.strong}`
+                    : "border-line bg-card"
+                }`}
+              >
+                {a.emoji}
+              </button>
+            );
+          })}
+        </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label="Colour"
+        >
+          {COLOURS.map((c) => {
+            const picked = colour.id === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={picked}
+                aria-label={c.name}
+                title={c.name}
+                onClick={() => onPick("colour", c.id)}
+                className={`grid size-8 place-items-center rounded-full text-sm font-bold text-white ${c.swatch} ${
+                  picked ? "ring-2 ring-ink ring-offset-2" : ""
+                }`}
+              >
+                {picked ? "✓" : ""}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

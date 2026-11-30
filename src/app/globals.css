@@ -32,6 +32,8 @@
   --color-later-soft: #eaf0f6;
   --color-done: #227a4a;
   --color-done-soft: #e3f3ea;
+  --color-plum: #7a3e8f;
+  --color-plum-soft: #f3e8f6;
 
   --font-sans: var(--font-inter);
   --font-heading: var(--font-poppins);
