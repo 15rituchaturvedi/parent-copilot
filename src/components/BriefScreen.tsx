@@ -18,7 +18,12 @@ type Props = {
   onOpenItem: (itemId: string) => void;
   onSetStatus: (itemId: string, status: ItemStatus) => void;
   onFileChosen: (file: File) => void;
+  tab: BriefTab;
+  onTabChange: (tab: BriefTab) => void;
 };
+
+/** The two tabs on the brief: things still to do, and things marked done or not relevant. */
+export type BriefTab = "todo" | "done";
 
 const GROUP_TITLES: Record<BriefGroup, { title: string; color: string }> = {
   needsAction: { title: "Needs action", color: "text-urgent" },
@@ -28,12 +33,13 @@ const GROUP_TITLES: Record<BriefGroup, { title: string; color: string }> = {
 };
 
 /** A child's brief: everything found in their class chat, in four groups. */
-export default function BriefScreen({ childName, parentName, greeting, brief, aiProblem, error, onOpenItem, onSetStatus, onFileChosen }: Props) {
+export default function BriefScreen({ childName, parentName, greeting, brief, aiProblem, error, onOpenItem, onSetStatus, onFileChosen, tab, onTabChange }: Props) {
   const asOf = fromIsoDate(brief.asOf);
   const statusOf = (item: ActionItem) => brief.statuses[item.id] ?? "open";
-  const visible = brief.items.filter((i) => statusOf(i) !== "dismissed");
+  const toDo = brief.items.filter((i) => statusOf(i) === "open");
+  const done = brief.items.filter((i) => statusOf(i) === "confirmed");
   const dismissed = brief.items.filter((i) => statusOf(i) === "dismissed");
-  const groups = groupItems(visible, asOf);
+  const groups = groupItems(toDo, asOf);
 
   return (
     <Card className="flex flex-col gap-5">
@@ -43,7 +49,7 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
           {greeting}, {parentName} 👋
         </h1>
         <p className="text-muted">
-          {visible.length > 0 ? "Here's what needs your attention." : "Nothing needs your attention in this chat."}
+          {toDo.length > 0 ? "Here's what needs your attention." : brief.items.length > 0 ? "You're all caught up. 🎉" : "Nothing needs your attention in this chat."}
         </p>
         <p className="text-caption text-muted">
           {brief.items.length} found in {brief.messageCount} messages from the last {RECENT_DAYS} days · as of{" "}
@@ -61,34 +67,57 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
         </Notice>
       )}
 
-      {/* On wide screens the four groups sit in two columns. */}
-      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
-        {GROUP_ORDER.map((group) =>
-          groups[group].length === 0 ? null : (
-            <section key={group} className="flex flex-col gap-3">
-              <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
-              {groups[group].map((item) => (
-                <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={statusOf(item) === "confirmed"} onOpen={() => onOpenItem(item.id)} />
-              ))}
-            </section>
-          ),
-        )}
+      <div role="tablist" aria-label="Notifications" className="grid grid-cols-2 gap-1 rounded-xl bg-page p-1">
+        <TabButton selected={tab === "todo"} onClick={() => onTabChange("todo")}>
+          To do ({toDo.length})
+        </TabButton>
+        <TabButton selected={tab === "done"} onClick={() => onTabChange("done")}>
+          Done ({done.length + dismissed.length})
+        </TabButton>
       </div>
 
-      {dismissed.length > 0 && (
-        <details className="rounded-xl border border-dashed border-line px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold text-muted">Dismissed ({dismissed.length})</summary>
-          <ul className="mt-2 flex flex-col">
-            {dismissed.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm text-muted">{item.title}</span>
-                <Button variant="link" className="text-sm" onClick={() => onSetStatus(item.id, "open")}>
-                  Undo
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {tab === "todo" ? (
+        toDo.length === 0 ? (
+          <p className="py-6 text-center text-muted">Nothing left to do here. Items you mark as done move to the Done tab.</p>
+        ) : (
+          /* On wide screens the four groups sit in two columns. */
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
+            {GROUP_ORDER.map((group) =>
+              groups[group].length === 0 ? null : (
+                <section key={group} className="flex flex-col gap-3">
+                  <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
+                  {groups[group].map((item) => (
+                    <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
+                  ))}
+                </section>
+              ),
+            )}
+          </div>
+        )
+      ) : (
+        <div className="flex flex-col gap-3">
+          {done.length === 0 && dismissed.length === 0 && (
+            <p className="py-6 text-center text-muted">Nothing here yet. Open an item and tap “Mark as done”.</p>
+          )}
+          {done.map((item) => (
+            <BriefRow key={item.id} group="done" item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
+          ))}
+          {dismissed.length > 0 && (
+            <details className="rounded-xl border border-dashed border-line px-4 py-3">
+              <summary className="cursor-pointer text-sm font-semibold text-muted">Not relevant ({dismissed.length})</summary>
+              <ul className="mt-2 flex flex-col">
+                {dismissed.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm text-muted">{item.title}</span>
+                    <Button variant="link" className="text-sm" onClick={() => onSetStatus(item.id, "open")}>
+                      Undo
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
 
       {error && <Notice tone="error">{error}</Notice>}
@@ -101,10 +130,26 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
   );
 }
 
-type RowProps = { group: BriefGroup; item: ActionItem; asOf: Date; confirmed: boolean; onOpen: () => void };
+/** One of the two tabs at the top of the brief. */
+function TabButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${selected ? "bg-card text-brand shadow-sm" : "text-muted"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+type RowProps = { group: BriefGroup | "done"; item: ActionItem; asOf: Date; confirmed: boolean; onOpen: () => void };
 
 /** The coloured left edge and date colour for each group. */
-const GROUP_EDGE: Record<BriefGroup, { edge: string; date: string }> = {
+const GROUP_EDGE: Record<BriefGroup | "done", { edge: string; date: string }> = {
+  done: { edge: "border-l-done", date: "text-muted" },
   needsAction: { edge: "border-l-urgent", date: "text-urgent" },
   upcoming: { edge: "border-l-soon", date: "text-soon" },
   remember: { edge: "border-l-brand", date: "text-brand" },

@@ -16,7 +16,7 @@ import ProfileScreen from "@/components/ProfileScreen";
 import WelcomeScreen, { type ChildCounts } from "@/components/WelcomeScreen";
 import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
-import BriefScreen from "@/components/BriefScreen";
+import BriefScreen, { type BriefTab } from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
@@ -43,6 +43,7 @@ export default function Page() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [briefs, setBriefs] = useState<Record<string, ChildBrief | null>>({});
   const [error, setError] = useState<string | null>(null);
+  const [briefTab, setBriefTab] = useState<BriefTab>("todo"); // kept here so it survives opening an item
   const [greeting, setGreeting] = useState("Hello");
   const [processing, setProcessing] = useState({ fileName: "", messageCount: 0, peopleCount: 0 });
   const [aiEnabled, setAiEnabled] = useState(false);
@@ -80,6 +81,7 @@ export default function Page() {
     setGreeting(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
     setError(null);
     setAiProblem(null);
+    setBriefTab("todo");
     goTo({ name: "child", childId });
   }
 
@@ -116,6 +118,7 @@ export default function Page() {
       setError("Couldn't save these results on this phone, so they'll be gone if you leave the page.");
     }
     setAiProblem(problem);
+    setBriefTab("todo");
     setBriefs((all) => ({ ...all, [childId]: brief }));
     goTo({ name: "child", childId });
   }
@@ -191,6 +194,8 @@ export default function Page() {
         onOpenItem={(itemId) => goTo({ name: "detail", childId: child.id, itemId })}
         onSetStatus={(itemId, status) => setStatus(child.id, itemId, status)}
         onFileChosen={(file) => handleFile(child.id, file)}
+        tab={briefTab}
+        onTabChange={setBriefTab}
       />
     ) : (
       <UploadPanel
@@ -210,6 +215,7 @@ export default function Page() {
           messages={brief.messages}
           status={brief.statuses[item.id] ?? "open"}
           asOf={fromIsoDate(brief.asOf)}
+          childName={child.name}
           onSetStatus={(status) => setStatus(child.id, item.id, status)}
         />
       );

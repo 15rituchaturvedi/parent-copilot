@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Card, Label } from "./ui";
+import { addToCalendar } from "@/lib/calendar";
 import { messageTime } from "@/lib/dates";
 import { CATEGORY_LABELS, dueLabel, urgencyLabel, URGENCY_STYLES } from "@/lib/labels";
 import { getUrgency } from "@/lib/urgency";
@@ -11,6 +12,7 @@ type Props = {
   messages: ChatMessage[]; // the saved messages; found by id
   status: ItemStatus;
   asOf: Date;
+  childName: string; // used in the calendar event title
   onSetStatus: (status: ItemStatus) => void;
 };
 
@@ -18,7 +20,7 @@ type Props = {
 const CONTEXT_SIZE = 2;
 
 /** One item in full, with every source message and the chat around it. */
-export default function DetailScreen({ item, messages, status, asOf, onSetStatus }: Props) {
+export default function DetailScreen({ item, messages, status, asOf, childName, onSetStatus }: Props) {
   const urgency = getUrgency(item, asOf);
   const style = URGENCY_STYLES[urgency];
   const mainSourceId = item.sourceMessageIds[0];
@@ -54,20 +56,29 @@ export default function DetailScreen({ item, messages, status, asOf, onSetStatus
           {status === "open" ? (
             <div className="flex gap-2">
               <Button className="flex-1" onClick={() => onSetStatus("confirmed")}>
-                Confirm
+                Mark as done
               </Button>
               <Button variant="secondary" className="flex-1" onClick={() => onSetStatus("dismissed")}>
-                Dismiss
+                Not relevant
               </Button>
             </div>
           ) : (
             <div className="flex items-center justify-between">
               <span className={`text-sm font-semibold ${status === "confirmed" ? "text-done" : "text-muted"}`}>
-                {status === "confirmed" ? "✓ Confirmed, on your list" : "Dismissed"}
+                {status === "confirmed" ? "✓ Done" : "Marked not relevant"}
               </span>
               <Button variant="link" className="text-sm" onClick={() => onSetStatus("open")}>
                 Undo
               </Button>
+            </div>
+          )}
+
+          {item.date && (
+            <div className="flex flex-col gap-1">
+              <Button variant="secondary" onClick={() => addToCalendar(item, childName)}>
+                📅 Add to calendar
+              </Button>
+              <p className="text-center text-caption text-muted">Your phone&apos;s calendar will remind you at 6 pm the day before.</p>
             </div>
           )}
         </Card>
