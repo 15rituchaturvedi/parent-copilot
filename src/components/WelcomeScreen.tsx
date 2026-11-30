@@ -3,7 +3,7 @@
 import { Button } from "./ui";
 import { ExportHelp } from "./UploadPanel";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
-import { capitalise } from "@/lib/labels";
+import { capitalise, firstName } from "@/lib/labels";
 import type { Profile } from "@/lib/types";
 
 /** Open items for one child, split the way the brief groups them, plus when the chat was added. */
@@ -14,11 +14,6 @@ export type ChildCounts = {
   addedOn?: string; // "YYYY-MM-DD" the chat was uploaded (missing for older saves)
   lastMessage: string; // "YYYY-MM-DD" of the chat's last message
 };
-
-/** "Gaurang Chaturvedi" -> "Gaurang" */
-function firstName(name: string): string {
-  return capitalise(name).split(/\s+/)[0] ?? "";
-}
 
 /** "💬 Chat added 2 days ago" or, for older saves, "💬 Chat up to Fri 27 Nov". */
 function chatLine(counts: ChildCounts | null): string | null {
