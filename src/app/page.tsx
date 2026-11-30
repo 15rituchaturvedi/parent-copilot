@@ -19,7 +19,7 @@ import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingSc
 import BriefScreen from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
-import { analyzeChat, isAiEnabled } from "@/lib/analyze";
+import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -96,12 +96,13 @@ export default function Page() {
     setProcessing({ fileName, messageCount: messages.length, peopleCount });
 
     goTo({ name: "processing", childId, step: "analyzing" });
-    const { items, mode, problem } = await analyzeChat(messages);
+    const recent = recentMessages(messages); // only the last 30 days, for a quicker answer
+    const { items, mode, problem } = await analyzeChat(recent);
 
     const brief: ChildBrief = {
       fileName,
       asOf: toIsoDate(messages[messages.length - 1].sentAt),
-      messageCount: messages.length,
+      messageCount: recent.length,
       peopleCount,
       items,
       analysis: mode,
