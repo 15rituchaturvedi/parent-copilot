@@ -26,7 +26,9 @@ export default function DetailScreen({ item, messages, status, asOf, childName, 
   const mainSourceId = item.sourceMessageIds[0];
   const byId = new Map(messages.map((m) => [m.id, m]));
   const sources = item.sourceMessageIds.map((id) => byId.get(id)).filter((m): m is ChatMessage => Boolean(m));
-  const nearby = messages.filter((m) => Math.abs(m.id - mainSourceId) <= CONTEXT_SIZE);
+  // The messages around the main one, leaving out the source messages already shown above.
+  const sourceIds = new Set(item.sourceMessageIds);
+  const nearby = messages.filter((m) => Math.abs(m.id - mainSourceId) <= CONTEXT_SIZE && !sourceIds.has(m.id));
 
   return (
     <div className="flex flex-col gap-5">
@@ -91,12 +93,14 @@ export default function DetailScreen({ item, messages, status, asOf, childName, 
             ))}
           </section>
 
-          <section className="flex flex-col gap-3">
-            <Label>In the chat</Label>
-            {nearby.map((m) => (
-              <MessageBubble key={m.id} message={m} highlighted={m.id === mainSourceId} />
-            ))}
-          </section>
+          {nearby.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <Label>Other messages around it</Label>
+              {nearby.map((m) => (
+                <MessageBubble key={m.id} message={m} />
+              ))}
+            </section>
+          )}
         </div>
       </div>
     </div>
