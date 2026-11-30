@@ -20,6 +20,7 @@ import BriefScreen from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
+import { chatFromZip } from "@/lib/zipChat";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -34,6 +35,7 @@ type View =
   | { name: "detail"; childId: string; itemId: string };
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
+const MAX_ZIP_SIZE = 200 * 1024 * 1024; // a zip can include photos and voice notes, which we skip
 
 export default function Page() {
   const [view, setView] = useState<View>({ name: "loading" });
@@ -119,9 +121,19 @@ export default function Page() {
 
   async function handleFile(childId: string, file: File) {
     const name = file.name.toLowerCase();
-    if (name.endsWith(".zip")) return setError("That's a .zip file. Open it first, then upload the _chat.txt file inside.");
+    if (name.endsWith(".zip") || file.type === "application/zip") {
+      if (file.size > MAX_ZIP_SIZE) return setError("That zip is over 200 MB. Export the chat again with “Without media” and try again.");
+      let chat: { name: string; text: string } | null = null;
+      try {
+        chat = chatFromZip(new Uint8Array(await file.arrayBuffer()));
+      } catch {
+        return setError("Couldn't open that zip file. Try exporting the chat again.");
+      }
+      if (!chat) return setError("No chat file found in that zip. It should contain a .txt file from WhatsApp.");
+      return processChat(childId, chat.text, chat.name);
+    }
     if (!name.endsWith(".txt") && file.type !== "text/plain") {
-      return setError("Please upload the .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
+      return setError("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
     }
     if (file.size > MAX_FILE_SIZE) return setError("That file is over 10 MB. Export the chat “Without media” and try again.");
     processChat(childId, await file.text(), file.name);

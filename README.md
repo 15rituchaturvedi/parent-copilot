@@ -1,6 +1,6 @@
 # Yaadly (proof of concept)
 
-Upload an exported WhatsApp school-group chat (.txt) and see only what you need to know or do. Every item shows the message it came from.
+Upload an exported WhatsApp school-group chat (.zip or .txt) and see only what you need to know or do. Every item shows the message it came from.
 
 **AI is optional.** With an AI key set (see "Turning on AI" below), the chat is analysed by Claude or Gemini on the server. Without a key, or if the AI call fails, simple keyword rules in `src/lib/mockAnalyze.ts` are used instead (the "demo").
 
@@ -33,7 +33,7 @@ after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <
 
 1. **Profile** (`ProfileScreen`): parent name plus one or more children (name, grade, school).
 2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
-3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .txt file is read in the browser.
+3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .zip or .txt file is read in the browser; from a zip, only the chat .txt is unpacked.
 4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.
 5. **Find what matters** (`analyze.ts`): only the last 30 days of the chat are used (`RECENT_DAYS`), counted back from its last message. The phone sends those messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
 6. **Brief** (`BriefScreen`): grouped as Needs action, Upcoming, Remember and FYI (`lib/brief.ts`).
@@ -56,6 +56,7 @@ src/
                             ProcessingScreen, BriefScreen, DetailScreen
   lib/types.ts              ChatMessage, ActionItem, Profile, Child, ChildBrief
   lib/parseWhatsApp.ts      .txt -> messages
+  lib/zipChat.ts            .zip -> chat .txt (skips media)
   lib/analyze.ts            asks the AI route, falls back to the demo
   lib/mockAnalyze.ts        keyword demo: messages -> action items
   lib/aiPrompt.ts           AI instructions, answer shape, checking the answer
