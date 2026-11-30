@@ -49,7 +49,13 @@ export function isAndroid(): boolean {
   return /android/i.test(navigator.userAgent);
 }
 
+/** iPhone or iPad (iPads can report themselves as a Mac with a touch screen). */
+export function isIOS(): boolean {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
 /** True when Yaadly is running as an installed app rather than in a browser tab. */
 export function isInstalledApp(): boolean {
-  return window.matchMedia("(display-mode: standalone)").matches;
+  const iosHomeScreen = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return iosHomeScreen || window.matchMedia("(display-mode: standalone)").matches;
 }

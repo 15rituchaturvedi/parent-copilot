@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "./ui";
-import { canInstall, isAndroid, isInstalledApp, onInstallChange, promptInstall } from "@/lib/install";
+import { canInstall, isAndroid, isInstalledApp, isIOS, onInstallChange, promptInstall } from "@/lib/install";
 
 const DISMISS_KEY = "parent-copilot:install-card-dismissed";
 
 /** Where Yaadly is running, read after the page loads (the server can't know). */
 export function useShareSetup() {
-  const [state, setState] = useState({ android: false, installed: false, installable: false, dismissed: true });
+  const [state, setState] = useState({ android: false, ios: false, installed: false, installable: false, dismissed: true });
   useEffect(() => {
     const read = () => {
       let dismissed = false;
@@ -17,7 +17,7 @@ export function useShareSetup() {
       } catch {
         // private browsing: just show the card
       }
-      setState({ android: isAndroid(), installed: isInstalledApp(), installable: canInstall(), dismissed });
+      setState({ android: isAndroid(), ios: isIOS(), installed: isInstalledApp(), installable: canInstall(), dismissed });
     };
     read(); // the device can only be checked in the browser
     return onInstallChange(read);
@@ -39,8 +39,10 @@ export function useShareSetup() {
  * explains how to install it so WhatsApp can share chats straight to it.
  */
 export function InstallCard() {
-  const { android, installed, installable, dismissed, dismiss } = useShareSetup();
-  if (!android || installed || dismissed) return null;
+  const { android, ios, installed, installable, dismissed, dismiss } = useShareSetup();
+  if (installed || dismissed) return null;
+  if (ios) return <HomeScreenCard onDismiss={dismiss} />;
+  if (!android) return null;
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-brand bg-card p-4" aria-labelledby="install-card-title">
@@ -74,6 +76,37 @@ export function InstallCard() {
           Not now
         </Button>
       </div>
+    </section>
+  );
+}
+
+/**
+ * iPhone: web apps can't join the Share menu, but parents who like an app icon
+ * can add Yaadly to the Home Screen. Saved lists don't move between Safari and
+ * the Home Screen app, so we say so.
+ */
+function HomeScreenCard({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-brand bg-card p-4" aria-labelledby="home-card-title">
+      <h2 id="home-card-title" className="text-heading text-brand">
+        📲 Prefer an app icon?
+      </h2>
+      <p className="text-sm text-ink">You can add Yaadly to your Home Screen. It opens full screen, just like an app. This is optional.</p>
+      <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
+        <li>
+          In Safari, tap the <b>Share</b> button (the square with an arrow).
+        </li>
+        <li>
+          Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.
+        </li>
+        <li>Open Yaadly from the new icon from now on.</li>
+      </ol>
+      <p className="text-xs text-muted">
+        Lists saved in Safari don&apos;t move to the Home Screen app, so it&apos;s best to do this before adding your chats.
+      </p>
+      <Button variant="secondary" onClick={onDismiss}>
+        Not now
+      </Button>
     </section>
   );
 }
