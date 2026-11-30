@@ -96,11 +96,12 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         <ExportHelp title="How to export your class chat" />
       </section>
 
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-        <Button variant="link" className="text-sm" onClick={onEditProfile}>
-          Edit profile or add a child
+      {/* Two clear buttons: side by side on wider screens, stacked on a phone. */}
+      <div className="grid gap-3 sm:grid-cols-2 md:mx-auto md:w-full md:max-w-xl">
+        <Button variant="secondary" className="w-full" onClick={onEditProfile}>
+          ✏️ Edit profile or add a child
         </Button>
-        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className={buttonClasses("link", "text-sm")}>
+        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "w-full")}>
           💬 Send feedback
         </a>
       </div>
