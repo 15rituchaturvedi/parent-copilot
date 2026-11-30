@@ -77,7 +77,7 @@ export default function ProfileScreen({ initial, onSave }: Props) {
         <Button type="submit" size="lg" className="w-full">
           Save profile
         </Button>
-        <p className="text-center text-caption text-muted">Saved on this phone only.</p>
+        <p className="text-center text-caption text-muted">Saved on this device only.</p>
       </form>
     </Card>
   );

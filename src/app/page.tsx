@@ -118,7 +118,7 @@ export default function Page() {
       messages: keepNeededMessages(messages, items.flatMap((i) => i.sourceMessageIds)),
     };
     if (!saveBrief(childId, brief)) {
-      setError("Couldn't save these results on this phone, so they'll be gone if you leave the page.");
+      setError("Couldn't save these results on this device, so they'll be gone if you leave the page.");
     }
     setAiProblem(problem);
     setBriefTab("todo");

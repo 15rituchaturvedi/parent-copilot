@@ -80,7 +80,7 @@ export default function DetailScreen({ item, messages, status, asOf, childName, 
               <Button variant="secondary" onClick={() => addToCalendar(item, childName)}>
                 📅 Add to calendar
               </Button>
-              <p className="text-center text-caption text-muted">Your phone&apos;s calendar will remind you at 6 pm the day before.</p>
+              <p className="text-center text-caption text-muted">Your calendar will remind you at 6 pm the day before.</p>
             </div>
           )}
         </Card>
