@@ -47,7 +47,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
         className={`flex flex-col items-center gap-2 rounded-2xl text-center ${isDragging ? "bg-brand-soft" : ""}`}
       >
         <UploadButton label="Upload WhatsApp chat" onFileChosen={onFileChosen} />
-        <p className="text-sm text-muted">The exported .txt file</p>
+        <p className="text-sm text-muted">The exported .zip or .txt file</p>
         <Button variant="text" onClick={onTrySample}>
           Or try it with a sample class chat
         </Button>
@@ -65,9 +65,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
           <li>
             Choose <b>Without media</b> and save the file.
           </li>
-          <li>
-            If you get a .zip file, open it and upload the <b>_chat.txt</b> inside.
-          </li>
+          <li>Upload the .zip or .txt file WhatsApp gives you. No need to unzip it.</li>
         </ol>
       </details>
 
@@ -88,7 +86,7 @@ export function UploadButton({ label, onFileChosen }: { label: string; onFileCho
       {label}
       <input
         type="file"
-        accept=".txt,text/plain"
+        accept=".txt,text/plain,.zip,application/zip"
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];

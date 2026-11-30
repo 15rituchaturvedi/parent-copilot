@@ -14,7 +14,7 @@ type Props = {
 /** Shows the three steps from the sketch while the chat is processed. */
 export default function ProcessingScreen({ fileName, step, messageCount, peopleCount }: Props) {
   const steps = [
-    { label: "Upload .txt file", detail: fileName, state: "done" },
+    { label: "Upload chat file", detail: fileName, state: "done" },
     {
       label: "Read messages",
       detail: step === "parsing" ? "Reading…" : `${messageCount} messages from ${peopleCount} people`,
