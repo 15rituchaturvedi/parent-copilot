@@ -25,7 +25,7 @@ export const URGENCY_STYLES: Record<Urgency, { dot: string; text: string; badge:
   later: { dot: "bg-later", text: "text-later", badge: "bg-later-soft text-later" },
 };
 
-/** "Due Tomorrow, 24 Nov", "Friday, 27 Nov" or "No date given". */
+/** "Due Tomorrow, Tue 24 Nov", "Fri 27 Nov" or "No date given". */
 export function dueLabel(item: ActionItem, asOf: Date): string {
   if (!item.date) return "No date given";
   return `${item.isDueDate ? "Due " : ""}${friendlyDate(item.date, asOf)}`;

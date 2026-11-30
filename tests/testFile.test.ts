@@ -18,7 +18,7 @@ describe("the all-categories test file", () => {
       "payment | Payment | 2026-11-28",
       "event | Test coming up | 2026-12-03",
       "bring | Things to bring | 2026-11-30",
-      "event | School event | 2026-12-03 (was Wednesday, 2 Dec)",
+      "event | School event | 2026-12-03 (was Wed 2 Dec)",
       "form | Form to return | 2026-12-05",
       "deadline | Library books due | 2026-11-30",
       "bring | Things to bring | null",

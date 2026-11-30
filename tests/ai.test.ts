@@ -81,3 +81,15 @@ describe("recentMessages", () => {
     expect(recentMessages([])).toEqual([]);
   });
 });
+
+import { friendlyDate, shortDay } from "../src/lib/dates";
+describe("date style", () => {
+  const asOf = new Date(2026, 10, 23); // Mon 23 Nov 2026
+  it("writes every date day-first as 'Fri 27 Nov'", () => {
+    expect(shortDay(new Date(2026, 10, 27))).toBe("Fri 27 Nov");
+    expect(friendlyDate("2026-11-23", asOf)).toBe("Today, Mon 23 Nov");
+    expect(friendlyDate("2026-11-24", asOf)).toBe("Tomorrow, Tue 24 Nov");
+    expect(friendlyDate("2026-12-02", asOf)).toBe("Wed 2 Dec");
+    expect(friendlyDate("2026-11-20", asOf)).toBe("Fri 20 Nov (passed)");
+  });
+});

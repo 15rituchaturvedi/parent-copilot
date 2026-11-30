@@ -13,7 +13,7 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import ProfileScreen from "@/components/ProfileScreen";
-import WelcomeScreen from "@/components/WelcomeScreen";
+import WelcomeScreen, { type ChildCounts } from "@/components/WelcomeScreen";
 import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
 import BriefScreen from "@/components/BriefScreen";
@@ -21,6 +21,7 @@ import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
 import { chatFromZip, isZip } from "@/lib/zipChat";
+import { groupItems } from "@/lib/brief";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -161,10 +162,17 @@ export default function Page() {
   if (view.name === "profile") {
     content = <ProfileScreen initial={profile} onSave={handleSaveProfile} />;
   } else if (view.name === "welcome" && profile) {
-    const savedCounts: Record<string, number | null> = {};
+    // For each child: how many open items need action now and how many are coming up (null = no chat yet).
+    const savedCounts: Record<string, ChildCounts | null> = {};
     for (const c of profile.children) {
       const b = briefs[c.id];
-      savedCounts[c.id] = b ? b.items.filter((i) => (b.statuses[i.id] ?? "open") === "open").length : null;
+      if (!b) {
+        savedCounts[c.id] = null;
+        continue;
+      }
+      const open = b.items.filter((i) => (b.statuses[i.id] ?? "open") === "open");
+      const groups = groupItems(open, fromIsoDate(b.asOf));
+      savedCounts[c.id] = { needsAction: groups.needsAction.length, upcoming: groups.upcoming.length, total: open.length };
     }
     content = (
       <WelcomeScreen profile={profile} savedCounts={savedCounts} onOpenChild={openChild} onEditProfile={() => goTo({ name: "profile" })} />
@@ -202,7 +210,6 @@ export default function Page() {
           messages={brief.messages}
           status={brief.statuses[item.id] ?? "open"}
           asOf={fromIsoDate(brief.asOf)}
-          onBack={() => goTo({ name: "child", childId: child.id })}
           onSetStatus={(status) => setStatus(child.id, item.id, status)}
         />
       );
@@ -211,7 +218,11 @@ export default function Page() {
 
   return (
     <>
-      <AppHeader backLabel={inChild ? "Back to overview" : undefined} onBack={() => goTo({ name: "welcome" })} />
+      {/* One back button: from an item it goes to the child's notifications, otherwise to the overview. */}
+      <AppHeader
+        backLabel={view.name === "detail" ? "Back to notifications" : inChild ? "Back to overview" : undefined}
+        onBack={() => (view.name === "detail" ? goTo({ name: "child", childId: view.childId }) : goTo({ name: "welcome" }))}
+      />
       <main className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-6xl flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
     </>
   );

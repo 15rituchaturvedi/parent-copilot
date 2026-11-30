@@ -3,12 +3,30 @@
 import { Button } from "./ui";
 import type { Profile } from "@/lib/types";
 
+/** Open items for one child, split the way the brief groups them. */
+export type ChildCounts = { needsAction: number; upcoming: number; total: number };
+
 type Props = {
   profile: Profile;
-  savedCounts: Record<string, number | null>; // open items per child, null if no chat yet
+  savedCounts: Record<string, ChildCounts | null>; // null if no chat yet
   onOpenChild: (childId: string) => void;
   onEditProfile: () => void;
 };
+
+/** Each child gets their own avatar colour, so the cards are easy to tell apart. */
+const AVATAR_COLOURS = ["bg-brand-soft text-brand", "bg-soon-soft text-soon", "bg-later-soft text-later", "bg-urgent-soft text-urgent"];
+
+/** "2 need action · 4 upcoming", "3 to look at", "All caught up" or "No chat added yet". */
+function countsLine(counts: ChildCounts | null): { text: string; colour: string } {
+  if (counts === null) return { text: "No chat added yet", colour: "text-muted" };
+  if (counts.total === 0) return { text: "✓ All caught up", colour: "text-done" };
+  const parts = [];
+  if (counts.needsAction > 0) parts.push(`${counts.needsAction} need${counts.needsAction === 1 ? "s" : ""} action`);
+  if (counts.upcoming > 0) parts.push(`${counts.upcoming} upcoming`);
+  const rest = counts.total - counts.needsAction - counts.upcoming;
+  if (rest > 0) parts.push(parts.length ? `${rest} more` : `${rest} to look at`);
+  return { text: parts.join(" · "), colour: counts.needsAction > 0 ? "text-urgent" : "text-soon" };
+}
 
 /** The overview: one card per child. */
 export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditProfile }: Props) {
@@ -20,26 +38,27 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
-        {profile.children.map((child) => {
-          const count = savedCounts[child.id];
+        {profile.children.map((child, index) => {
+          const counts = countsLine(savedCounts[child.id]);
           return (
             <button
               key={child.id}
               type="button"
               onClick={() => onOpenChild(child.id)}
-              className="grid grid-cols-[72px_1fr_44px] items-center gap-4 rounded-2xl border-2 border-brand bg-card p-4 text-left"
+              className="grid grid-cols-[56px_1fr_44px] items-center gap-4 rounded-2xl border border-line bg-card p-4 text-left shadow-sm"
               aria-label={`Open ${child.name}'s notifications`}
             >
-              <span className="grid size-18 place-items-center rounded-full bg-brand-soft text-4xl" aria-hidden="true">
-                🧒
+              <span
+                className={`grid size-14 place-items-center rounded-full font-heading text-2xl font-bold ${AVATAR_COLOURS[index % AVATAR_COLOURS.length]}`}
+                aria-hidden="true"
+              >
+                {child.name.trim().charAt(0).toUpperCase() || "?"}
               </span>
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="truncate font-heading text-title font-bold">{child.name}</span>
-                {child.grade && <span className="truncate text-sm">🎓 {/^grade/i.test(child.grade) ? child.grade : `Grade: ${child.grade}`}</span>}
-                {child.school && <span className="truncate text-sm">🏫 {child.school}</span>}
-                <span className={`text-sm font-semibold ${count ? "text-urgent" : "text-muted"}`}>
-                  {count === null ? "No chat added yet" : count === 0 ? "All caught up" : `${count} to look at`}
-                </span>
+                {child.grade && <span className="truncate text-sm text-muted">🎓 {/^grade/i.test(child.grade) ? child.grade : `Grade: ${child.grade}`}</span>}
+                {child.school && <span className="text-sm text-muted">🏫 {child.school}</span>}
+                <span className={`text-sm font-semibold ${counts.colour}`}>{counts.text}</span>
               </span>
               <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-xl font-bold text-brand" aria-hidden="true">
                 ›
