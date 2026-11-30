@@ -2,7 +2,7 @@
 
 import { Button, buttonClasses } from "./ui";
 import { FEEDBACK_URL } from "@/lib/feedback";
-import { ExportHelp } from "./UploadPanel";
+import { InstallCard } from "./ShareSetup";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { capitalise, firstName } from "@/lib/labels";
 import { childColour, childEmoji } from "@/lib/avatars";
@@ -87,14 +87,8 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         })}
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
-        <h2 className="text-heading text-brand">💡 Tip: keep it fresh</h2>
-        <p className="text-sm text-ink">
-          Export the class chat every few days and add it here, so you never miss a new message. Tap a child, then
-          <b> Add new WhatsApp chat</b>.
-        </p>
-        <ExportHelp title="How to export your class chat" />
-      </section>
+      <InstallCard />
+
 
       {/* Two clear buttons: side by side on wider screens, stacked on a phone. */}
       <div className="grid gap-3 sm:grid-cols-2 md:mx-auto md:w-full md:max-w-xl">

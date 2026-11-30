@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { FEEDBACK_URL } from "@/lib/feedback";
-import { UploadButton } from "./UploadPanel";
+import { ExportHelp, UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
 import {
   countByDate,
@@ -308,8 +308,11 @@ export default function BriefScreen({
           onFileChosen={onFileChosen}
         />
         <p className="text-center text-sm text-muted">
-          Upload a new chat to refresh {childName}&apos;s notifications.
+          💡 Tip: add a fresh export every few days, so you never miss a new message for {childName}.
         </p>
+        <div className="w-full">
+          <ExportHelp title="How to export your class chat" />
+        </div>
       </div>
     </Card>
   );
