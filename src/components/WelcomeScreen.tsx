@@ -1,10 +1,35 @@
 "use client";
 
 import { Button } from "./ui";
+import { ExportHelp } from "./UploadPanel";
+import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import type { Profile } from "@/lib/types";
 
-/** Open items for one child, split the way the brief groups them. */
-export type ChildCounts = { needsAction: number; upcoming: number; total: number };
+/** Open items for one child, split the way the brief groups them, plus when the chat was added. */
+export type ChildCounts = {
+  needsAction: number;
+  upcoming: number;
+  total: number;
+  addedOn?: string; // "YYYY-MM-DD" the chat was uploaded (missing for older saves)
+  lastMessage: string; // "YYYY-MM-DD" of the chat's last message
+};
+
+/** "atharv sharma" -> "Atharv Sharma" */
+export function capitalise(name: string): string {
+  return name.trim().replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
+}
+
+/** "Gaurang Chaturvedi" -> "Gaurang" */
+function firstName(name: string): string {
+  return capitalise(name).split(/\s+/)[0] ?? "";
+}
+
+/** "💬 Chat added 2 days ago" or, for older saves, "💬 Chat up to Fri 27 Nov". */
+function chatLine(counts: ChildCounts | null): string | null {
+  if (!counts) return null;
+  if (counts.addedOn) return `💬 Chat added ${daysAgo(counts.addedOn, new Date())}`;
+  return `💬 Chat up to ${shortDay(fromIsoDate(counts.lastMessage))}`;
+}
 
 type Props = {
   profile: Profile;
@@ -33,20 +58,22 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
   return (
     <div className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-4xl">
       <div className="flex flex-col gap-1">
-        <h1 className="text-display">Welcome {profile.parentName}</h1>
+        <h1 className="text-display">Welcome {firstName(profile.parentName)} 👋</h1>
         <p className="text-muted">Here&apos;s your {profile.children.length > 1 ? "children's" : "child's"} overview for today.</p>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">
         {profile.children.map((child, index) => {
           const counts = countsLine(savedCounts[child.id]);
+          const chat = chatLine(savedCounts[child.id]);
+          const name = capitalise(child.name);
           return (
             <button
               key={child.id}
               type="button"
               onClick={() => onOpenChild(child.id)}
               className="grid grid-cols-[56px_1fr_44px] items-center gap-4 rounded-2xl border border-line bg-card p-4 text-left shadow-sm"
-              aria-label={`Open ${child.name}'s notifications`}
+              aria-label={`Open ${name}'s notifications`}
             >
               <span
                 className={`grid size-14 place-items-center rounded-full font-heading text-2xl font-bold ${AVATAR_COLOURS[index % AVATAR_COLOURS.length]}`}
@@ -55,10 +82,11 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
                 {child.name.trim().charAt(0).toUpperCase() || "?"}
               </span>
               <span className="flex min-w-0 flex-col gap-1">
-                <span className="truncate font-heading text-title font-bold">{child.name}</span>
+                <span className="truncate font-heading text-title font-bold">{name}</span>
                 {child.grade && <span className="truncate text-sm text-muted">🎓 {/^grade/i.test(child.grade) ? child.grade : `Grade: ${child.grade}`}</span>}
                 {child.school && <span className="text-sm text-muted">🏫 {child.school}</span>}
                 <span className={`text-sm font-semibold ${counts.colour}`}>{counts.text}</span>
+                {chat && <span className="text-sm text-muted">{chat}</span>}
               </span>
               <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-xl font-bold text-brand" aria-hidden="true">
                 ›
@@ -68,9 +96,14 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         })}
       </div>
 
-      <p className="text-center text-sm text-muted">
-        Tap a child to open their notifications, or upload the school chat if none are saved yet.
-      </p>
+      <section className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
+        <h2 className="text-heading text-brand">💡 Tip: keep it fresh</h2>
+        <p className="text-sm text-ink">
+          Export the class chat every few days and add it here, so you never miss a new message. Tap a child, then
+          <b> Add new WhatsApp chat</b>.
+        </p>
+        <ExportHelp title="How to export your class chat" />
+      </section>
 
       <Button variant="link" className="self-center text-sm" onClick={onEditProfile}>
         Edit profile or add a child

@@ -57,6 +57,7 @@ export type Profile = {
 export type ChildBrief = {
   fileName: string;
   asOf: string; // "YYYY-MM-DD": the day of the last message in the chat
+  addedOn?: string; // "YYYY-MM-DD": the day the parent uploaded it (older saved briefs: missing)
   messageCount: number;
   peopleCount: number;
   items: ActionItem[];
