@@ -28,7 +28,7 @@ export default function ProcessingScreen({ fileName, step, messageCount, peopleC
   ] as const;
 
   return (
-    <Card className="flex flex-col gap-5">
+    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-xl">
       <h1 className="text-title" aria-live="polite">
         Reading your chat
       </h1>

@@ -13,13 +13,13 @@ type Props = {
 /** The overview: one card per child. */
 export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditProfile }: Props) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-4xl">
       <div className="flex flex-col gap-1">
         <h1 className="text-display">Welcome {profile.parentName}</h1>
         <p className="text-muted">Here&apos;s your {profile.children.length > 1 ? "children's" : "child's"} overview for today.</p>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 md:grid-cols-2">
         {profile.children.map((child) => {
           const count = savedCounts[child.id];
           return (

@@ -198,7 +198,7 @@ export default function Page() {
   return (
     <>
       <AppHeader backLabel={inChild ? "Back to overview" : undefined} onBack={() => goTo({ name: "welcome" })} />
-      <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
+      <main className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-6xl flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
     </>
   );
 }
