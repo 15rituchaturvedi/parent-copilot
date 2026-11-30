@@ -53,7 +53,8 @@ export async function readChatFile(file: File): Promise<ChatFileResult> {
 
 /**
  * WhatsApp on Android can share several files for one export. Returns the one
- * that really reads as a WhatsApp chat (a .txt before a .zip), or the reason
+ * that really reads as a WhatsApp chat (the export .zip first, opened to find
+ * the chat .txt inside, then any loose .txt), or the reason
  * none of them does. Nothing leaves the device here.
  */
 export async function pickSharedChat(files: File[]): Promise<{ ok: true; file: File } | { ok: false; message: string }> {
@@ -62,7 +63,7 @@ export async function pickSharedChat(files: File[]): Promise<{ ok: true; file: F
   const rank = (f: File) => {
     const name = f.name.toLowerCase();
     if (name === "shared.txt") return 3;
-    return name.endsWith(".txt") ? 0 : name.endsWith(".zip") ? 1 : 2;
+    return name.endsWith(".zip") ? 0 : name.endsWith(".txt") ? 1 : 2;
   };
   const ordered = [...files].sort((a, b) => rank(a) - rank(b));
   let firstProblem: string | null = null;
