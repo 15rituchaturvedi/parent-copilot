@@ -15,14 +15,14 @@
     spacing       gap-5 between page sections, gap-3 inside lists
 */
 @theme inline {
-  --color-page: #f5f5f3;
+  --color-page: #f4f9ff;
   --color-card: #ffffff;
-  --color-ink: #15202b;
-  --color-muted: #5b6876;
-  --color-line: #dde3e9;
-  --color-brand: #0f6b62;
-  --color-brand-light: #1a8473;
-  --color-brand-soft: #e3f2ef;
+  --color-ink: #122036;
+  --color-muted: #526178;
+  --color-line: #d8e6f5;
+  --color-brand: #1f5fd1;
+  --color-brand-light: #1590b3;
+  --color-brand-soft: #e3eeff;
   --color-on-brand: #ffffff;
   --color-urgent: #c8322b;
   --color-urgent-soft: #fbe9e7;
@@ -34,6 +34,8 @@
   --color-done-soft: #e3f3ea;
   --color-plum: #7a3e8f;
   --color-plum-soft: #f3e8f6;
+  --color-teal: #0f6b62;
+  --color-teal-soft: #e3f2ef;
 
   --font-sans: var(--font-inter);
   --font-heading: var(--font-poppins);

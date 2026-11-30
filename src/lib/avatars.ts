@@ -20,9 +20,9 @@ export const COLOURS = [
   {
     id: "teal",
     name: "Teal",
-    soft: "bg-brand-soft",
-    strong: "text-brand",
-    swatch: "bg-brand",
+    soft: "bg-teal-soft",
+    strong: "text-teal",
+    swatch: "bg-teal",
   },
   {
     id: "orange",
