@@ -32,3 +32,10 @@ export function nextUpItem(items: ActionItem[], asOf: Date): ActionItem | null {
   const ahead = items.filter((i) => i.date !== null && daysBetween(asOf, fromIsoDate(i.date)) >= 0);
   return sortByUrgency(ahead, asOf)[0] ?? null;
 }
+
+/** How many items fall on each date, e.g. { "2026-11-27": 2 }. Items with no date are left out. */
+export function countByDate(items: ActionItem[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of items) if (item.date) counts[item.date] = (counts[item.date] ?? 0) + 1;
+  return counts;
+}

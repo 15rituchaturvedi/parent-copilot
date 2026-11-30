@@ -1,9 +1,19 @@
 "use client";
 
+import { useState } from "react";
+
 import { FEEDBACK_URL } from "@/lib/feedback";
 import { UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
-import { GROUP_ORDER, groupItems, nextUpItem, type BriefGroup } from "@/lib/brief";
+import {
+  countByDate,
+  GROUP_ORDER,
+  groupItems,
+  groupOf,
+  nextUpItem,
+  type BriefGroup,
+} from "@/lib/brief";
+import DatePicker from "./DatePicker";
 import { addToCalendar } from "@/lib/calendar";
 import { RECENT_DAYS } from "@/lib/analyze";
 import { fromIsoDate, shortDay } from "@/lib/dates";
@@ -35,7 +45,19 @@ const GROUP_TITLES: Record<BriefGroup, { title: string; color: string }> = {
 };
 
 /** A child's brief: everything found in their class chat, in four groups. */
-export default function BriefScreen({ childName, parentName, greeting, brief, aiProblem, error, onOpenItem, onSetStatus, onFileChosen, tab, onTabChange }: Props) {
+export default function BriefScreen({
+  childName,
+  parentName,
+  greeting,
+  brief,
+  aiProblem,
+  error,
+  onOpenItem,
+  onSetStatus,
+  onFileChosen,
+  tab,
+  onTabChange,
+}: Props) {
   const asOf = fromIsoDate(brief.asOf);
   const statusOf = (item: ActionItem) => brief.statuses[item.id] ?? "open";
   const toDo = brief.items.filter((i) => statusOf(i) === "open");
@@ -48,6 +70,19 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
     asOf,
   );
 
+  // The optional date picker: open or closed, and the day picked (null = show everything).
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const counts = countByDate(toDo);
+  const onPickedDay = pickedDate
+    ? toDo.filter((i) => i.date === pickedDate)
+    : [];
+  // Open the calendar on the month of the next dated item, or the chat's month if there are none.
+  const firstDated = Object.keys(counts)
+    .filter((d) => d >= brief.asOf)
+    .sort()[0];
+  const startMonth = firstDated ? fromIsoDate(firstDated) : asOf;
+
   return (
     <Card className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
@@ -56,16 +91,22 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
           {greeting}, {parentName} 👋
         </h1>
         <p className="text-muted">
-          {toDo.length > 0 ? "Here's what needs your attention." : brief.items.length > 0 ? "You're all caught up. 🎉" : "Nothing needs your attention in this chat."}
+          {toDo.length > 0
+            ? "Here's what needs your attention."
+            : brief.items.length > 0
+              ? "You're all caught up. 🎉"
+              : "Nothing needs your attention in this chat."}
         </p>
         <p className="text-caption text-muted">
-          {brief.items.length} found in {brief.messageCount} messages from the last {RECENT_DAYS} days · as of{" "}
-          {shortDay(asOf)}
+          {brief.items.length} found in {brief.messageCount} messages from the
+          last {RECENT_DAYS} days · as of {shortDay(asOf)}
         </p>
       </div>
 
       {brief.analysis === "ai" ? (
-        <Notice tone="info">Found by AI. It can make mistakes, so check the source messages.</Notice>
+        <Notice tone="info">
+          Found by AI. It can make mistakes, so check the source messages.
+        </Notice>
       ) : (
         <Notice tone="warning">
           {aiProblem
@@ -74,61 +115,166 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
         </Notice>
       )}
 
-      <div role="tablist" aria-label="Notifications" className="grid grid-cols-2 gap-1 rounded-xl bg-page p-1">
-        <TabButton selected={tab === "todo"} onClick={() => onTabChange("todo")}>
+      <div
+        role="tablist"
+        aria-label="Notifications"
+        className="grid grid-cols-2 gap-1 rounded-xl bg-page p-1"
+      >
+        <TabButton
+          selected={tab === "todo"}
+          onClick={() => onTabChange("todo")}
+        >
           To do ({toDo.length})
         </TabButton>
-        <TabButton selected={tab === "done"} onClick={() => onTabChange("done")}>
+        <TabButton
+          selected={tab === "done"}
+          onClick={() => onTabChange("done")}
+        >
           Done ({done.length + dismissed.length})
         </TabButton>
       </div>
 
       {tab === "todo" ? (
         toDo.length === 0 ? (
-          <p className="py-6 text-center text-muted">Nothing left to do here. Items you mark as done move to the Done tab.</p>
+          <p className="py-6 text-center text-muted">
+            Nothing left to do here. Items you mark as done move to the Done
+            tab.
+          </p>
         ) : (
           <div className="flex flex-col gap-5">
-            {nextUp && (
-              <NextUpCard
-                item={nextUp}
-                asOf={asOf}
-                onOpen={() => onOpenItem(nextUp.id)}
-                onDone={() => onSetStatus(nextUp.id, "confirmed")}
-                onCalendar={() => addToCalendar(nextUp, childName)}
+            {/* Pick a date: hidden until tapped, so the list stays simple for most parents. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setCalendarOpen((open) => !open)}
+              >
+                📅 {calendarOpen ? "Hide calendar" : "View by date"}
+              </Button>
+              {pickedDate && (
+                <Button
+                  variant="soft"
+                  onClick={() => setPickedDate(null)}
+                  ariaLabel="Show all items"
+                >
+                  {shortDay(fromIsoDate(pickedDate))} ✕
+                </Button>
+              )}
+            </div>
+            {calendarOpen && (
+              <DatePicker
+                counts={counts}
+                today={asOf}
+                selected={pickedDate}
+                startMonth={startMonth}
+                onPick={(iso) => {
+                  setPickedDate(iso);
+                  setCalendarOpen(false);
+                }}
               />
             )}
 
-            {/* On wide screens the four groups sit in two columns. */}
-            <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
-              {GROUP_ORDER.map((group) =>
-                groups[group].length === 0 ? null : (
-                  <section key={group} className="flex flex-col gap-3">
-                    <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
-                    {groups[group].map((item) => (
-                      <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
-                    ))}
-                  </section>
-                ),
-              )}
-            </div>
+            {pickedDate ? (
+              <section className="flex flex-col gap-3">
+                <SectionLabel className="text-brand">
+                  On {shortDay(fromIsoDate(pickedDate))} ({onPickedDay.length})
+                </SectionLabel>
+                {onPickedDay.map((item) => (
+                  <BriefRow
+                    key={item.id}
+                    group={groupOf(item, asOf)}
+                    item={item}
+                    asOf={asOf}
+                    confirmed={false}
+                    onOpen={() => onOpenItem(item.id)}
+                  />
+                ))}
+                {onPickedDay.length === 0 && (
+                  <p className="text-center text-muted">
+                    Nothing left to do on this day.
+                  </p>
+                )}
+                <Button
+                  variant="text"
+                  className="self-center"
+                  onClick={() => setPickedDate(null)}
+                >
+                  ← Show all items
+                </Button>
+              </section>
+            ) : (
+              <>
+                {nextUp && (
+                  <NextUpCard
+                    item={nextUp}
+                    asOf={asOf}
+                    onOpen={() => onOpenItem(nextUp.id)}
+                    onDone={() => onSetStatus(nextUp.id, "confirmed")}
+                    onCalendar={() => addToCalendar(nextUp, childName)}
+                  />
+                )}
+
+                {/* On wide screens the four groups sit in two columns. */}
+                <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
+                  {GROUP_ORDER.map((group) =>
+                    groups[group].length === 0 ? null : (
+                      <section key={group} className="flex flex-col gap-3">
+                        <SectionLabel className={GROUP_TITLES[group].color}>
+                          {GROUP_TITLES[group].title}
+                        </SectionLabel>
+                        {groups[group].map((item) => (
+                          <BriefRow
+                            key={item.id}
+                            group={group}
+                            item={item}
+                            asOf={asOf}
+                            confirmed={false}
+                            onOpen={() => onOpenItem(item.id)}
+                          />
+                        ))}
+                      </section>
+                    ),
+                  )}
+                </div>
+              </>
+            )}
           </div>
         )
       ) : (
         <div className="flex flex-col gap-3">
           {done.length === 0 && dismissed.length === 0 && (
-            <p className="py-6 text-center text-muted">Nothing here yet. Open an item and tap “Mark as done”.</p>
+            <p className="py-6 text-center text-muted">
+              Nothing here yet. Open an item and tap “Mark as done”.
+            </p>
           )}
           {done.map((item) => (
-            <BriefRow key={item.id} group="done" item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
+            <BriefRow
+              key={item.id}
+              group="done"
+              item={item}
+              asOf={asOf}
+              confirmed={false}
+              onOpen={() => onOpenItem(item.id)}
+            />
           ))}
           {dismissed.length > 0 && (
             <details className="rounded-xl border border-dashed border-line px-4 py-3">
-              <summary className="cursor-pointer text-sm font-semibold text-muted">Not relevant ({dismissed.length})</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-muted">
+                Not relevant ({dismissed.length})
+              </summary>
               <ul className="mt-2 flex flex-col">
                 {dismissed.map((item) => (
-                  <li key={item.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm text-muted">{item.title}</span>
-                    <Button variant="link" className="text-sm" onClick={() => onSetStatus(item.id, "open")}>
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate text-sm text-muted">
+                      {item.title}
+                    </span>
+                    <Button
+                      variant="link"
+                      className="text-sm"
+                      onClick={() => onSetStatus(item.id, "open")}
+                    >
                       Undo
                     </Button>
                   </li>
@@ -151,19 +297,34 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
         <span>
           <b>Was this helpful?</b> Tell us in 1 minute.
         </span>
-        <span className="shrink-0 font-semibold whitespace-nowrap text-brand">Give feedback ↗</span>
+        <span className="shrink-0 font-semibold whitespace-nowrap text-brand">
+          Give feedback ↗
+        </span>
       </a>
 
       <div className="flex flex-col items-center gap-2 md:mx-auto md:w-full md:max-w-md">
-        <UploadButton label="Add new WhatsApp chat" onFileChosen={onFileChosen} />
-        <p className="text-center text-sm text-muted">Upload a new chat to refresh {childName}&apos;s notifications.</p>
+        <UploadButton
+          label="Add new WhatsApp chat"
+          onFileChosen={onFileChosen}
+        />
+        <p className="text-center text-sm text-muted">
+          Upload a new chat to refresh {childName}&apos;s notifications.
+        </p>
       </div>
     </Card>
   );
 }
 
 /** One of the two tabs at the top of the brief. */
-function TabButton({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+function TabButton({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -177,16 +338,23 @@ function TabButton({ selected, onClick, children }: { selected: boolean; onClick
   );
 }
 
-type RowProps = { group: BriefGroup | "done"; item: ActionItem; asOf: Date; confirmed: boolean; onOpen: () => void };
+type RowProps = {
+  group: BriefGroup | "done";
+  item: ActionItem;
+  asOf: Date;
+  confirmed: boolean;
+  onOpen: () => void;
+};
 
 /** The coloured left edge and date colour for each group. */
-const GROUP_EDGE: Record<BriefGroup | "done", { edge: string; date: string }> = {
-  done: { edge: "border-l-done", date: "text-muted" },
-  needsAction: { edge: "border-l-urgent", date: "text-urgent" },
-  upcoming: { edge: "border-l-soon", date: "text-soon" },
-  remember: { edge: "border-l-brand", date: "text-brand" },
-  fyi: { edge: "border-l-later", date: "text-muted" },
-};
+const GROUP_EDGE: Record<BriefGroup | "done", { edge: string; date: string }> =
+  {
+    done: { edge: "border-l-done", date: "text-muted" },
+    needsAction: { edge: "border-l-urgent", date: "text-urgent" },
+    upcoming: { edge: "border-l-soon", date: "text-soon" },
+    remember: { edge: "border-l-brand", date: "text-brand" },
+    fyi: { edge: "border-l-later", date: "text-muted" },
+  };
 
 /** One item on the brief. Every group uses the same card; only the colour of its left edge changes. */
 function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
@@ -197,16 +365,24 @@ function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
       onClick={onOpen}
       className={`flex min-h-11 w-full items-center gap-3 rounded-xl border border-l-4 border-line ${style.edge} bg-card px-4 py-3 text-left`}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-page text-xl" aria-hidden="true">
+      <span
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-page text-xl"
+        aria-hidden="true"
+      >
         {CATEGORY_ICONS[item.category]}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-center gap-2 font-semibold">
           <span className="truncate">{item.title}</span>
-          {confirmed && <Badge className="bg-done-soft text-done">✓ Done</Badge>}
+          {confirmed && (
+            <Badge className="bg-done-soft text-done">✓ Done</Badge>
+          )}
         </span>
         <span className="text-sm text-muted">
-          {CATEGORY_LABELS[item.category]} · <span className={`font-semibold ${style.date}`}>{dueLabel(item, asOf)}</span>
+          {CATEGORY_LABELS[item.category]} ·{" "}
+          <span className={`font-semibold ${style.date}`}>
+            {dueLabel(item, asOf)}
+          </span>
         </span>
       </span>
       <span className="text-lg text-muted" aria-hidden="true">
@@ -216,28 +392,53 @@ function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
   );
 }
 
-type NextUpProps = { item: ActionItem; asOf: Date; onOpen: () => void; onDone: () => void; onCalendar: () => void };
+type NextUpProps = {
+  item: ActionItem;
+  asOf: Date;
+  onOpen: () => void;
+  onDone: () => void;
+  onCalendar: () => void;
+};
 
 /** The big card at the top: the one thing to deal with first, with its buttons right there. */
 function NextUpCard({ item, asOf, onOpen, onDone, onCalendar }: NextUpProps) {
   return (
     <div className="flex flex-col gap-4 rounded-2xl bg-brand p-5 text-on-brand shadow-sm">
-      <button type="button" onClick={onOpen} className="flex flex-col gap-2 text-left">
-        <span className="text-caption font-semibold tracking-wider uppercase opacity-80">Next up · {dueLabel(item, asOf)}</span>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex flex-col gap-2 text-left"
+      >
+        <span className="text-caption font-semibold tracking-wider uppercase opacity-80">
+          Next up · {dueLabel(item, asOf)}
+        </span>
         <span className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15 text-2xl" aria-hidden="true">
+          <span
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15 text-2xl"
+            aria-hidden="true"
+          >
             {CATEGORY_ICONS[item.category]}
           </span>
-          <span className="font-heading text-title font-bold">{item.title}</span>
+          <span className="font-heading text-title font-bold">
+            {item.title}
+          </span>
         </span>
         <span className="opacity-90">{item.action}</span>
       </button>
       <div className="flex gap-2">
-        <button type="button" onClick={onDone} className="min-h-11 flex-1 rounded-full bg-white px-4 font-semibold text-brand shadow-md">
+        <button
+          type="button"
+          onClick={onDone}
+          className="min-h-11 flex-1 rounded-full bg-white px-4 font-semibold text-brand shadow-md"
+        >
           Mark done
         </button>
         {item.date && (
-          <button type="button" onClick={onCalendar} className="min-h-11 flex-1 rounded-full border border-white/60 px-4 font-semibold">
+          <button
+            type="button"
+            onClick={onCalendar}
+            className="min-h-11 flex-1 rounded-full border border-white/60 px-4 font-semibold"
+          >
             📅 Calendar
           </button>
         )}
