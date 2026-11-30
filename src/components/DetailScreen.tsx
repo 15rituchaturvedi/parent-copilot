@@ -11,7 +11,6 @@ type Props = {
   messages: ChatMessage[]; // the saved messages; found by id
   status: ItemStatus;
   asOf: Date;
-  onBack: () => void;
   onSetStatus: (status: ItemStatus) => void;
 };
 
@@ -19,7 +18,7 @@ type Props = {
 const CONTEXT_SIZE = 2;
 
 /** One item in full, with every source message and the chat around it. */
-export default function DetailScreen({ item, messages, status, asOf, onBack, onSetStatus }: Props) {
+export default function DetailScreen({ item, messages, status, asOf, onSetStatus }: Props) {
   const urgency = getUrgency(item, asOf);
   const style = URGENCY_STYLES[urgency];
   const mainSourceId = item.sourceMessageIds[0];
@@ -29,10 +28,6 @@ export default function DetailScreen({ item, messages, status, asOf, onBack, onS
 
   return (
     <div className="flex flex-col gap-5">
-      <Button variant="text" className="self-start" onClick={onBack}>
-        ‹ Back to notifications
-      </Button>
-
       {/* Wide screens: the item on the left, its messages on the right. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
         <Card className="flex flex-col gap-4 lg:sticky lg:top-6">

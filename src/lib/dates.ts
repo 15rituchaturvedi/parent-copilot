@@ -76,22 +76,25 @@ export function findDateInText(text: string, sentAt: Date): Date | null {
   return null;
 }
 
-/** "Tomorrow, 24 Nov" / "Friday, 27 Nov" / "Sat, 5 Dec" */
+/** "Fri 27 Nov": the one date style used everywhere in the app (day first). */
+export function shortDay(date: Date): string {
+  const cap = (word: string) => word[0].toUpperCase() + word.slice(1, 3);
+  return `${cap(WEEKDAYS[date.getDay()])} ${date.getDate()} ${cap(MONTHS[date.getMonth()])}`;
+}
+
+/** "Today, Mon 23 Nov" / "Tomorrow, Tue 24 Nov" / "Fri 27 Nov" / "Fri 20 Nov (passed)" */
 export function friendlyDate(iso: string, asOf: Date): string {
   const date = fromIsoDate(iso);
   const days = daysBetween(asOf, date);
-  const dayMonth = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  const weekday = date.toLocaleDateString("en-GB", { weekday: "long" });
-
-  if (days === 0) return `Today, ${dayMonth}`;
-  if (days === 1) return `Tomorrow, ${dayMonth}`;
-  if (days < 0) return `${weekday}, ${dayMonth} (passed)`;
-  return `${weekday}, ${dayMonth}`;
+  if (days === 0) return `Today, ${shortDay(date)}`;
+  if (days === 1) return `Tomorrow, ${shortDay(date)}`;
+  if (days < 0) return `${shortDay(date)} (passed)`;
+  return shortDay(date);
 }
 
 /** "Mon 23 Nov, 16:20" */
 export function messageTime(date: Date): string {
-  const day = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  const day = shortDay(date);
   const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return `${day}, ${time}`;
 }

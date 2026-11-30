@@ -4,7 +4,7 @@ import { UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
 import { GROUP_ORDER, groupItems, type BriefGroup } from "@/lib/brief";
 import { RECENT_DAYS } from "@/lib/analyze";
-import { fromIsoDate } from "@/lib/dates";
+import { fromIsoDate, shortDay } from "@/lib/dates";
 import { CATEGORY_LABELS, dueLabel } from "@/lib/labels";
 import type { ActionItem, ChildBrief, ItemStatus } from "@/lib/types";
 
@@ -47,7 +47,7 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
         </p>
         <p className="text-caption text-muted">
           {brief.items.length} found in {brief.messageCount} messages from the last {RECENT_DAYS} days · as of{" "}
-          {asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+          {shortDay(asOf)}
         </p>
       </div>
 
@@ -103,68 +103,35 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
 
 type RowProps = { group: BriefGroup; item: ActionItem; asOf: Date; confirmed: boolean; onOpen: () => void };
 
-/** One line on the brief. Each group has its own look, as in the design. Tapping opens the detail. */
+/** The coloured left edge and date colour for each group. */
+const GROUP_EDGE: Record<BriefGroup, { edge: string; date: string }> = {
+  needsAction: { edge: "border-l-urgent", date: "text-urgent" },
+  upcoming: { edge: "border-l-soon", date: "text-soon" },
+  remember: { edge: "border-l-brand", date: "text-brand" },
+  fyi: { edge: "border-l-later", date: "text-muted" },
+};
+
+/** One item on the brief. Every group uses the same card; only the colour of its left edge changes. */
 function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
-  const date = item.date ? fromIsoDate(item.date) : null;
-  const shortDate = date?.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const weekday = date?.toLocaleDateString("en-GB", { weekday: "long" });
-  const done = confirmed && <Badge className="bg-done-soft text-done">✓ Done</Badge>;
-  const base = "flex min-h-11 w-full items-center gap-3 text-left";
-
-  if (group === "needsAction") {
-    return (
-      <button type="button" onClick={onOpen} className={`${base} rounded-2xl border border-urgent bg-card p-4`}>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-2 font-heading text-heading font-bold">
-            <span className="truncate">{item.title}</span>
-            {done}
-          </span>
-          <span className="truncate text-muted">{CATEGORY_LABELS[item.category]}</span>
-          <span className="text-sm font-semibold text-urgent">{dueLabel(item, asOf)}</span>
-        </span>
-        <span className="text-xl text-urgent" aria-hidden="true">
-          →
-        </span>
-      </button>
-    );
-  }
-
-  if (group === "upcoming") {
-    return (
-      <button type="button" onClick={onOpen} className={`${base} border-l-4 border-soon py-1.5 pr-1 pl-4`}>
-        <span className="flex min-w-0 flex-1 flex-col">
-          {shortDate && <Label className="text-soon">{shortDate}</Label>}
-          <span className="flex items-center gap-2 font-semibold">
-            <span className="truncate">{item.title}</span>
-            {done}
-          </span>
-        </span>
-        <span className="shrink-0 text-sm text-muted">{weekday}</span>
-      </button>
-    );
-  }
-
-  if (group === "remember") {
-    return (
-      <button type="button" onClick={onOpen} className={`${base} rounded-xl bg-brand-soft px-4 py-3`}>
-        <span aria-hidden="true">{item.category === "bring" ? "🎒" : "📌"}</span>
-        <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-          <span className="truncate">{item.title}</span>
-          {done}
-        </span>
-        {weekday && <span className="shrink-0 text-sm font-semibold text-brand">{weekday}</span>}
-      </button>
-    );
-  }
-
+  const style = GROUP_EDGE[group];
   return (
-    <button type="button" onClick={onOpen} className={`${base} rounded-xl border border-line bg-card px-4 py-3`}>
-      <span aria-hidden="true">💬</span>
-      <span className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-        <span className="truncate">{item.title}</span>
-        {done}
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-xl border border-l-4 border-line ${style.edge} bg-card px-4 py-3 text-left`}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-center gap-2 font-semibold">
+          <span className="truncate">{item.title}</span>
+          {confirmed && <Badge className="bg-done-soft text-done">✓ Done</Badge>}
+        </span>
+        <span className="text-sm text-muted">
+          {CATEGORY_LABELS[item.category]} · <span className={`font-semibold ${style.date}`}>{dueLabel(item, asOf)}</span>
+        </span>
       </span>
-      <span className="shrink-0 text-sm text-muted">{date ? shortDate : "No date"}</span>
+      <span className="text-lg text-muted" aria-hidden="true">
+        ›
+      </span>
     </button>
   );
 }

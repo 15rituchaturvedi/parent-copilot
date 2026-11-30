@@ -13,7 +13,7 @@ describe("mock analysis of the sample chat", () => {
   it("lets the correction override the costume day date", () => {
     const costume = byTitle("Costume Day");
     expect(costume.date).toBe("2026-11-24");
-    expect(costume.changedFrom).toBe("Thursday, 26 Nov");
+    expect(costume.changedFrom).toBe("Thu 26 Nov");
     expect(messages[costume.sourceMessageIds[0]].text).toMatch(/^Correction/);
     expect(getUrgency(costume, asOf)).toBe("red");
   });
