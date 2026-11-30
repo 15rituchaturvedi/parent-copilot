@@ -1,4 +1,4 @@
-import { daysBetween, fromIsoDate, toIsoDate } from "./dates";
+import { daysBetween, fromIsoDate } from "./dates";
 import { getUrgency, sortByUrgency } from "./urgency";
 import type { ActionItem } from "./types";
 
@@ -31,13 +31,4 @@ export function groupItems(items: ActionItem[], asOf: Date): Record<BriefGroup, 
 export function nextUpItem(items: ActionItem[], asOf: Date): ActionItem | null {
   const ahead = items.filter((i) => i.date !== null && daysBetween(asOf, fromIsoDate(i.date)) >= 0);
   return sortByUrgency(ahead, asOf)[0] ?? null;
-}
-
-/** The 7 days starting at `asOf`, each with the items dated that day. */
-export function weekDays(items: ActionItem[], asOf: Date): { date: Date; iso: string; items: ActionItem[] }[] {
-  return Array.from({ length: 7 }, (_, n) => {
-    const date = new Date(asOf.getFullYear(), asOf.getMonth(), asOf.getDate() + n);
-    const iso = toIsoDate(date);
-    return { date, iso, items: items.filter((i) => i.date === iso) };
-  });
 }

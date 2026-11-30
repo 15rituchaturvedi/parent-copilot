@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
-import { GROUP_ORDER, groupItems, groupOf, nextUpItem, weekDays, type BriefGroup } from "@/lib/brief";
+import { GROUP_ORDER, groupItems, nextUpItem, type BriefGroup } from "@/lib/brief";
 import { addToCalendar } from "@/lib/calendar";
 import { RECENT_DAYS } from "@/lib/analyze";
-import { daysBetween, fromIsoDate, shortDay } from "@/lib/dates";
+import { fromIsoDate, shortDay } from "@/lib/dates";
 import { CATEGORY_ICONS, CATEGORY_LABELS, dueLabel } from "@/lib/labels";
 import type { ActionItem, ChildBrief, ItemStatus } from "@/lib/types";
 
@@ -47,9 +46,6 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
     toDo.filter((i) => i !== nextUp),
     asOf,
   );
-  const [selectedDay, setSelectedDay] = useState<string | null>(null); // "YYYY-MM-DD" picked on the week strip
-  const week = weekDays(toDo, asOf);
-  const dayItems = selectedDay ? (week.find((d) => d.iso === selectedDay)?.items ?? []) : [];
 
   return (
     <Card className="flex flex-col gap-5">
@@ -101,39 +97,19 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
               />
             )}
 
-            <WeekStrip week={week} asOf={asOf} selected={selectedDay} onSelect={(iso) => setSelectedDay(iso === selectedDay ? null : iso)} />
-
-            {selectedDay ? (
-              <section className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-brand">{shortDay(fromIsoDate(selectedDay))}</Label>
-                  <Button variant="link" className="text-sm" onClick={() => setSelectedDay(null)}>
-                    Show all
-                  </Button>
-                </div>
-                {dayItems.length === 0 ? (
-                  <p className="text-sm text-muted">Nothing on this day.</p>
-                ) : (
-                  dayItems.map((item) => (
-                    <BriefRow key={item.id} group={groupOf(item, asOf)} item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
-                  ))
-                )}
-              </section>
-            ) : (
-              /* On wide screens the four groups sit in two columns. */
-              <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
-                {GROUP_ORDER.map((group) =>
-                  groups[group].length === 0 ? null : (
-                    <section key={group} className="flex flex-col gap-3">
-                      <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
-                      {groups[group].map((item) => (
-                        <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
-                      ))}
-                    </section>
-                  ),
-                )}
-              </div>
-            )}
+            {/* On wide screens the four groups sit in two columns. */}
+            <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
+              {GROUP_ORDER.map((group) =>
+                groups[group].length === 0 ? null : (
+                  <section key={group} className="flex flex-col gap-3">
+                    <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
+                    {groups[group].map((item) => (
+                      <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={false} onOpen={() => onOpenItem(item.id)} />
+                    ))}
+                  </section>
+                ),
+              )}
+            </div>
           </div>
         )
       ) : (
@@ -252,50 +228,6 @@ function NextUpCard({ item, asOf, onOpen, onDone, onCalendar }: NextUpProps) {
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-const DOT_COLOURS: Record<BriefGroup, string> = {
-  needsAction: "bg-urgent",
-  upcoming: "bg-soon",
-  remember: "bg-brand",
-  fyi: "bg-later",
-};
-
-type WeekStripProps = {
-  week: { date: Date; iso: string; items: ActionItem[] }[];
-  asOf: Date;
-  selected: string | null;
-  onSelect: (iso: string) => void;
-};
-
-/** The next 7 days in a row, with a dot for each thing on that day. Tap a day to see just that day. */
-function WeekStrip({ week, asOf, selected, onSelect }: WeekStripProps) {
-  return (
-    <div className="grid grid-cols-7 gap-1" aria-label="This week">
-      {week.map(({ date, iso, items }) => {
-        const isSelected = iso === selected;
-        const isToday = daysBetween(asOf, date) === 0;
-        return (
-          <button
-            key={iso}
-            type="button"
-            onClick={() => onSelect(iso)}
-            aria-pressed={isSelected}
-            aria-label={`${shortDay(date)}: ${items.length === 0 ? "nothing" : `${items.length} item${items.length === 1 ? "" : "s"}`}`}
-            className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl py-2 ${isSelected ? "bg-brand text-on-brand" : isToday ? "bg-brand-soft" : "bg-page"}`}
-          >
-            <span className={`text-caption font-semibold ${isSelected ? "" : "text-muted"}`}>{shortDay(date).slice(0, 3)}</span>
-            <span className="font-heading text-lg font-bold">{date.getDate()}</span>
-            <span className="flex h-1.5 gap-0.5">
-              {items.slice(0, 3).map((item) => (
-                <span key={item.id} className={`size-1.5 rounded-full ${isSelected ? "bg-on-brand" : DOT_COLOURS[groupOf(item, asOf)]}`} />
-              ))}
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }
