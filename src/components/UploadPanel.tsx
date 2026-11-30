@@ -16,7 +16,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
   const [isDragging, setIsDragging] = useState(false);
 
   return (
-    <Card className="flex flex-col gap-5">
+    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-2xl">
       <div className="flex flex-col gap-2">
         <Label className="text-brand">{childName} · Notifications</Label>
         <h1 className="text-display">No notifications yet.</h1>

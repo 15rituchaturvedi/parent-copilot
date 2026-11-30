@@ -33,61 +33,66 @@ export default function DetailScreen({ item, messages, status, asOf, onBack, onS
         ‹ Back to notifications
       </Button>
 
-      <Card className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge className={style.badge}>{URGENCY_LABELS[urgency]}</Badge>
-          <Badge>{CATEGORY_LABELS[item.category]}</Badge>
-        </div>
+      {/* Wide screens: the item on the left, its messages on the right. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
+        <Card className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className={style.badge}>{URGENCY_LABELS[urgency]}</Badge>
+            <Badge>{CATEGORY_LABELS[item.category]}</Badge>
+          </div>
 
-        <div className="flex flex-col gap-1">
-          <h1 className="text-title">{item.title}</h1>
-          <p className={`font-semibold ${style.text}`}>{dueLabel(item, asOf)}</p>
-          {item.changedFrom && (
-            <p className="text-sm text-muted">
-              Changed by a later message. Was <s>{item.changedFrom}</s>
-            </p>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-title">{item.title}</h1>
+            <p className={`font-semibold ${style.text}`}>{dueLabel(item, asOf)}</p>
+            {item.changedFrom && (
+              <p className="text-sm text-muted">
+                Changed by a later message. Was <s>{item.changedFrom}</s>
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Label>What to do</Label>
+            <p>{item.action}</p>
+          </div>
+
+          {status === "open" ? (
+            <div className="flex gap-2">
+              <Button className="flex-1" onClick={() => onSetStatus("confirmed")}>
+                Confirm
+              </Button>
+              <Button variant="secondary" className="flex-1" onClick={() => onSetStatus("dismissed")}>
+                Dismiss
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between">
+              <span className={`text-sm font-semibold ${status === "confirmed" ? "text-done" : "text-muted"}`}>
+                {status === "confirmed" ? "✓ Confirmed, on your list" : "Dismissed"}
+              </span>
+              <Button variant="link" className="text-sm" onClick={() => onSetStatus("open")}>
+                Undo
+              </Button>
+            </div>
           )}
+        </Card>
+
+        <div className="flex flex-col gap-5">
+          <section className="flex flex-col gap-3">
+            <Label>{sources.length === 1 ? "Source message" : `Source messages (${sources.length})`}</Label>
+            {sources.map((m, index) => (
+              <MessageBubble key={m.id} message={m} label={sources.length > 1 ? (index === 0 ? "Latest" : "Earlier") : undefined} highlighted />
+            ))}
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <Label>In the chat</Label>
+            {nearby.map((m) => (
+              <MessageBubble key={m.id} message={m} highlighted={m.id === mainSourceId} />
+            ))}
+          </section>
         </div>
-
-        <div className="flex flex-col gap-1">
-          <Label>What to do</Label>
-          <p>{item.action}</p>
-        </div>
-
-        {status === "open" ? (
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={() => onSetStatus("confirmed")}>
-              Confirm
-            </Button>
-            <Button variant="secondary" className="flex-1" onClick={() => onSetStatus("dismissed")}>
-              Dismiss
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between">
-            <span className={`text-sm font-semibold ${status === "confirmed" ? "text-done" : "text-muted"}`}>
-              {status === "confirmed" ? "✓ Confirmed, on your list" : "Dismissed"}
-            </span>
-            <Button variant="link" className="text-sm" onClick={() => onSetStatus("open")}>
-              Undo
-            </Button>
-          </div>
-        )}
-      </Card>
-
-      <section className="flex flex-col gap-3">
-        <Label>{sources.length === 1 ? "Source message" : `Source messages (${sources.length})`}</Label>
-        {sources.map((m, index) => (
-          <MessageBubble key={m.id} message={m} label={sources.length > 1 ? (index === 0 ? "Latest" : "Earlier") : undefined} highlighted />
-        ))}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <Label>In the chat</Label>
-        {nearby.map((m) => (
-          <MessageBubble key={m.id} message={m} highlighted={m.id === mainSourceId} />
-        ))}
-      </section>
+      </div>
     </div>
   );
 }

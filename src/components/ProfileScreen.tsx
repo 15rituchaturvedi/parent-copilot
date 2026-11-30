@@ -33,7 +33,7 @@ export default function ProfileScreen({ initial, onSave }: Props) {
   }
 
   return (
-    <Card className="flex flex-col gap-5">
+    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-3xl">
       <div className="flex flex-col gap-2">
         <h1 className="text-display">{initial ? "Edit profile" : "Create Parent Profile"}</h1>
         <p className="text-muted">Add your details and each child&apos;s school info so we can personalise your daily brief.</p>
@@ -47,7 +47,8 @@ export default function ProfileScreen({ initial, onSave }: Props) {
 
         <div className="flex flex-col gap-3">
           <Label className="text-brand">Children</Label>
-          {children.map((child, index) => (
+          <div className={`grid gap-3 ${children.length > 1 ? "md:grid-cols-2" : ""}`}>
+            {children.map((child, index) => (
             <Card key={child.id} padding="md" as="div" className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 font-semibold">
@@ -64,7 +65,8 @@ export default function ProfileScreen({ initial, onSave }: Props) {
               <Field id={`${child.id}-grade`} label="Grade" value={child.grade} placeholder="e.g. Grade 4" onChange={(v) => updateChild(index, "grade", v)} />
               <Field id={`${child.id}-school`} label="School" value={child.school} placeholder="School name" onChange={(v) => updateChild(index, "school", v)} />
             </Card>
-          ))}
+            ))}
+          </div>
           <Button variant="soft" className="w-full" onClick={() => setChildren((list) => [...list, emptyChild()])}>
             + Add a child
           </Button>

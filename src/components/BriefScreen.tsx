@@ -61,16 +61,19 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
         </Notice>
       )}
 
-      {GROUP_ORDER.map((group) =>
-        groups[group].length === 0 ? null : (
-          <section key={group} className="flex flex-col gap-3">
-            <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
-            {groups[group].map((item) => (
-              <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={statusOf(item) === "confirmed"} onOpen={() => onOpenItem(item.id)} />
-            ))}
-          </section>
-        ),
-      )}
+      {/* On wide screens the four groups sit in two columns. */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
+        {GROUP_ORDER.map((group) =>
+          groups[group].length === 0 ? null : (
+            <section key={group} className="flex flex-col gap-3">
+              <SectionLabel className={GROUP_TITLES[group].color}>{GROUP_TITLES[group].title}</SectionLabel>
+              {groups[group].map((item) => (
+                <BriefRow key={item.id} group={group} item={item} asOf={asOf} confirmed={statusOf(item) === "confirmed"} onOpen={() => onOpenItem(item.id)} />
+              ))}
+            </section>
+          ),
+        )}
+      </div>
 
       {dismissed.length > 0 && (
         <details className="rounded-xl border border-dashed border-line px-4 py-3">
@@ -90,7 +93,7 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex flex-col items-center gap-2 md:mx-auto md:w-full md:max-w-md">
         <UploadButton label="Add new WhatsApp chat" onFileChosen={onFileChosen} />
         <p className="text-center text-sm text-muted">Upload a new chat to refresh {childName}&apos;s notifications.</p>
       </div>
