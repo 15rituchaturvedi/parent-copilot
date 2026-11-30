@@ -7,6 +7,11 @@
 */
 import { strFromU8, unzipSync } from "fflate";
 
+/** True if these first bytes of a file are the start of a zip ("PK" then 3, 4). */
+export function isZip(firstBytes: Uint8Array): boolean {
+  return firstBytes[0] === 0x50 && firstBytes[1] === 0x4b && firstBytes[2] === 0x03 && firstBytes[3] === 0x04;
+}
+
 /** Picks the chat file from the names inside a zip, or null if there isn't one. */
 export function pickChatFile(names: string[]): string | null {
   const texts = names.filter((n) => n.toLowerCase().endsWith(".txt") && !n.split("/").pop()!.startsWith("."));
