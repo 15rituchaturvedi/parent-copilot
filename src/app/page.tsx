@@ -13,7 +13,8 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import ProfileScreen from "@/components/ProfileScreen";
-import WelcomeScreen, { capitalise, type ChildCounts } from "@/components/WelcomeScreen";
+import { capitalise } from "@/lib/labels";
+import WelcomeScreen, { type ChildCounts } from "@/components/WelcomeScreen";
 import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
 import BriefScreen, { type BriefTab } from "@/components/BriefScreen";

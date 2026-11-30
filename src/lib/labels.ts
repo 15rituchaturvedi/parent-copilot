@@ -49,3 +49,8 @@ export function dueLabel(item: ActionItem, asOf: Date): string {
   if (!item.date) return "No date given";
   return `${item.isDueDate ? "Due " : ""}${friendlyDate(item.date, asOf)}`;
 }
+
+/** "atharv sharma" -> "Atharv Sharma" */
+export function capitalise(name: string): string {
+  return name.trim().replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
+}

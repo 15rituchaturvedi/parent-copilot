@@ -3,6 +3,7 @@
 import { Button } from "./ui";
 import { ExportHelp } from "./UploadPanel";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
+import { capitalise } from "@/lib/labels";
 import type { Profile } from "@/lib/types";
 
 /** Open items for one child, split the way the brief groups them, plus when the chat was added. */
@@ -13,11 +14,6 @@ export type ChildCounts = {
   addedOn?: string; // "YYYY-MM-DD" the chat was uploaded (missing for older saves)
   lastMessage: string; // "YYYY-MM-DD" of the chat's last message
 };
-
-/** "atharv sharma" -> "Atharv Sharma" */
-export function capitalise(name: string): string {
-  return name.trim().replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
-}
 
 /** "Gaurang Chaturvedi" -> "Gaurang" */
 function firstName(name: string): string {

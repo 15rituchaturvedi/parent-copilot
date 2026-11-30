@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { daysAgo } from "@/lib/dates";
-import { capitalise } from "@/components/WelcomeScreen";
+import { daysAgo } from "../src/lib/dates";
+import { capitalise } from "../src/lib/labels";
 
 describe("overview helpers", () => {
   const today = new Date(2026, 10, 30);
