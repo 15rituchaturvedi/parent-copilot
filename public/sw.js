@@ -17,7 +17,26 @@ const SHARE_CACHE = "yaadly-share";
 const SHARED_FILE_URL = "/shared-chat";
 const MAX_TEXT_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_ZIP_SIZE = 200 * 1024 * 1024; // 200 MB
-const ALLOWED_TYPES = ["", "text/plain", "application/zip", "application/x-zip-compressed"];
+const CHAT_TYPES = ["text/plain", "application/zip", "application/x-zip-compressed", "application/x-zip", "multipart/x-zip"];
+const BLOCKED_TYPE = /^(image|video|audio)\/|^application\/pdf$/;
+
+function isChatLike(file) {
+  const name = (file.name || "").toLowerCase();
+  const type = (file.type || "").split(";")[0].trim().toLowerCase();
+  if (BLOCKED_TYPE.test(type)) return false;
+  return name.endsWith(".txt") || name.endsWith(".zip") || CHAT_TYPES.includes(type);
+}
+
+/** From several shared files, the one most likely to be the chat. */
+function pickChat(files) {
+  const lower = (f) => (f.name || "").toLowerCase();
+  return (
+    files.find((f) => lower(f).endsWith(".txt") && lower(f).startsWith("whatsapp chat")) ??
+    files.find((f) => lower(f).endsWith(".zip")) ??
+    files.find((f) => lower(f).endsWith(".txt")) ??
+    files[0]
+  );
+}
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
@@ -41,18 +60,19 @@ async function receiveShare(request) {
   }
 
   if (files.length === 0) return openApp("error", "missing");
-  if (files.length > 1) return openApp("error", "too-many");
 
-  const file = files[0];
+  // Phones label WhatsApp's export in different ways, so we accept a file if
+  // EITHER its name ends in .txt/.zip OR its type is a text or zip type.
+  // The page checks what's really inside before anything is analysed.
+  const usable = files.filter(isChatLike);
+  if (usable.length === 0) return openApp("error", "unsupported");
+  // WhatsApp on Android can send more than one file for a single export
+  // (for example the .zip and the .txt). We keep just the best one.
+  const file = pickChat(usable);
   const name = (file.name || "").toLowerCase();
   const type = (file.type || "").split(";")[0].trim().toLowerCase();
-  const isTxt = name.endsWith(".txt");
-  const isZip = name.endsWith(".zip");
-  const typeOk = ALLOWED_TYPES.includes(type);
-  // A known extension with an odd type, or a known type with an odd name, is refused.
-  if (!typeOk || (!isTxt && !isZip && type === "")) return openApp("error", "unsupported");
   if (file.size === 0) return openApp("error", "empty");
-  const looksZip = isZip || type.includes("zip");
+  const looksZip = name.endsWith(".zip") || type.includes("zip");
   if (file.size > (looksZip ? MAX_ZIP_SIZE : MAX_TEXT_SIZE)) return openApp("error", "too-big");
 
   try {
