@@ -49,11 +49,18 @@ type ButtonProps = {
   type?: "button" | "submit";
   ariaLabel?: string;
   size?: "md" | "lg"; // lg for the one main action on a screen
+  disabled?: boolean;
 };
 
-export function Button({ children, onClick, variant = "primary", className = "", type = "button", ariaLabel, size = "md" }: ButtonProps) {
+export function Button({ children, onClick, variant = "primary", className = "", type = "button", ariaLabel, size = "md", disabled = false }: ButtonProps) {
   return (
-    <button type={type} onClick={onClick} aria-label={ariaLabel} className={buttonClasses(variant, className, size)}>
+    <button
+      type={type}
+      onClick={onClick}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      className={buttonClasses(variant, `${className} disabled:cursor-not-allowed disabled:opacity-50`, size)}
+    >
       {children}
     </button>
   );
