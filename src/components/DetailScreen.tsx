@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge, Button, Card, Label } from "./ui";
+import { Button, Card, Label } from "./ui";
 import { messageTime } from "@/lib/dates";
-import { CATEGORY_LABELS, dueLabel, URGENCY_LABELS, URGENCY_STYLES } from "@/lib/labels";
+import { CATEGORY_LABELS, dueLabel, urgencyLabel, URGENCY_STYLES } from "@/lib/labels";
 import { getUrgency } from "@/lib/urgency";
 import type { ActionItem, ChatMessage, ItemStatus } from "@/lib/types";
 
@@ -31,10 +31,10 @@ export default function DetailScreen({ item, messages, status, asOf, onSetStatus
       {/* Wide screens: the item on the left, its messages on the right. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
         <Card className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className={style.badge}>{URGENCY_LABELS[urgency]}</Badge>
-            <Badge>{CATEGORY_LABELS[item.category]}</Badge>
-          </div>
+          {/* Plain text, not pills, so it doesn't look like something to tap. */}
+          <Label>
+            <span className={style.text}>{urgencyLabel(item, asOf)}</span> · {CATEGORY_LABELS[item.category]}
+          </Label>
 
           <div className="flex flex-col gap-1">
             <h1 className="text-title">{item.title}</h1>

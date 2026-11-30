@@ -1,4 +1,5 @@
-import { friendlyDate } from "./dates";
+import { daysBetween, friendlyDate, fromIsoDate } from "./dates";
+import { getUrgency } from "./urgency";
 import type { ActionItem, Category, Urgency } from "./types";
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -15,8 +16,14 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 export const URGENCY_LABELS: Record<Urgency, string> = {
   red: "Urgent",
   orange: "This week",
-  later: "Later",
+  later: "No rush",
 };
+
+/** "Urgent", "This week", "No rush", or "Passed" for a date that has gone by. */
+export function urgencyLabel(item: ActionItem, asOf: Date): string {
+  if (item.date && daysBetween(asOf, fromIsoDate(item.date)) < 0) return "Passed";
+  return URGENCY_LABELS[getUrgency(item, asOf)];
+}
 
 /** Tailwind classes for each urgency: the dot, the date text and the badge. */
 export const URGENCY_STYLES: Record<Urgency, { dot: string; text: string; badge: string }> = {
