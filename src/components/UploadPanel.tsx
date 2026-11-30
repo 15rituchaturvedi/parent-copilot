@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { buttonClasses, Button, Card, Label, Notice } from "./ui";
+import { InstallCard, useShareSetup } from "./ShareSetup";
 
 type Props = {
   childName: string;
@@ -57,6 +58,8 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
 
       <ExportHelp />
 
+      <InstallCard />
+
       <p className="text-center text-sm text-muted">
         {aiEnabled
           ? "The chat's text is sent to an AI service to find what matters. Results are saved on this device only, so clearing your browser data removes them."
@@ -88,18 +91,37 @@ export function UploadButton({ label, onFileChosen }: { label: string; onFileCho
 
 /** The steps to export a WhatsApp chat, folded away until tapped. Also shown on the overview. */
 export function ExportHelp({ title = "How do I export the chat?" }: { title?: string }) {
+  const { android, installed } = useShareSetup();
+  // In the installed app on Android, sharing straight to Yaadly is quickest.
+  const share = android && installed;
   return (
     <details className="rounded-xl border border-line bg-card px-4 py-3">
       <summary className="min-h-6 cursor-pointer font-semibold">{title}</summary>
       <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
         <li>Open the class group in WhatsApp.</li>
-        <li>
-          <b>iPhone:</b> tap the group name, then <b>Export Chat</b>. <b>Android:</b> tap ⋮, then <b>More</b>, then <b>Export chat</b>.
-        </li>
-        <li>
-          Choose <b>Without media</b> and save the file.
-        </li>
-        <li>Upload the .zip or .txt file WhatsApp gives you. No need to unzip it.</li>
+        {share ? (
+          <>
+            <li>
+              Tap ⋮, then <b>More</b>, then <b>Export chat</b>.
+            </li>
+            <li>
+              Choose <b>Without media</b>.
+            </li>
+            <li>
+              In the Share menu, pick <b>Yaadly</b> (it may be under <b>More</b>). Check the file and tap <b>Analyse</b>.
+            </li>
+          </>
+        ) : (
+          <>
+            <li>
+              <b>iPhone:</b> tap the group name, then <b>Export Chat</b>. <b>Android:</b> tap ⋮, then <b>More</b>, then <b>Export chat</b>.
+            </li>
+            <li>
+              Choose <b>Without media</b> and save the file.
+            </li>
+            <li>Upload the .zip or .txt file WhatsApp gives you. No need to unzip it.</li>
+          </>
+        )}
       </ol>
     </details>
   );

@@ -3,6 +3,7 @@
 import { Button, buttonClasses } from "./ui";
 import { FEEDBACK_URL } from "@/lib/feedback";
 import { ExportHelp } from "./UploadPanel";
+import { InstallCard } from "./ShareSetup";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { capitalise, firstName } from "@/lib/labels";
 import { childColour, childEmoji } from "@/lib/avatars";
@@ -86,6 +87,8 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
           );
         })}
       </div>
+
+      <InstallCard />
 
       <section className="flex flex-col gap-3 rounded-2xl bg-brand-soft p-4">
         <h2 className="text-heading text-brand">💡 Tip: keep it fresh</h2>

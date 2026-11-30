@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import "@/lib/install"; // starts listening for Chrome's install prompt as early as possible
 
 /** Registers public/sw.js, which lets Android share a WhatsApp export straight to Yaadly. */
 export default function RegisterServiceWorker() {
