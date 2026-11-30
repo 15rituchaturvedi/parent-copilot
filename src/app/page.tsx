@@ -20,7 +20,7 @@ import BriefScreen from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
-import { chatFromZip } from "@/lib/zipChat";
+import { chatFromZip, isZip } from "@/lib/zipChat";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -120,8 +120,10 @@ export default function Page() {
   }
 
   async function handleFile(childId: string, file: File) {
-    const name = file.name.toLowerCase();
-    if (name.endsWith(".zip") || file.type === "application/zip") {
+    // Phones don't always name or label a zip as ".zip", so we check the
+    // file's first bytes instead: every zip file starts with "PK".
+    const start = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    if (isZip(start)) {
       if (file.size > MAX_ZIP_SIZE) return setError("That zip is over 200 MB. Export the chat again with “Without media” and try again.");
       let chat: { name: string; text: string } | null = null;
       try {
@@ -132,7 +134,7 @@ export default function Page() {
       if (!chat) return setError("No chat file found in that zip. It should contain a .txt file from WhatsApp.");
       return processChat(childId, chat.text, chat.name);
     }
-    if (!name.endsWith(".txt") && file.type !== "text/plain") {
+    if (/^(image|video|audio)\//.test(file.type) || file.type === "application/pdf") {
       return setError("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
     }
     if (file.size > MAX_FILE_SIZE) return setError("That file is over 10 MB. Export the chat “Without media” and try again.");

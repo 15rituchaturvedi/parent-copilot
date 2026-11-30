@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { strToU8, zipSync } from "fflate";
-import { chatFromZip, pickChatFile } from "../src/lib/zipChat";
+import { chatFromZip, isZip, pickChatFile } from "../src/lib/zipChat";
 
 describe("pickChatFile", () => {
   it("prefers the iPhone _chat.txt", () => {
@@ -28,5 +28,12 @@ describe("chatFromZip", () => {
   });
   it("returns null when there is no chat file", () => {
     expect(chatFromZip(zipSync({ "photo.jpg": new Uint8Array([1]) }))).toBeNull();
+  });
+});
+
+describe("isZip", () => {
+  it("spots a zip by its first bytes, whatever its name", () => {
+    expect(isZip(zipSync({ "_chat.txt": strToU8("hi") }).slice(0, 4))).toBe(true);
+    expect(isZip(strToU8("[23/11/2026, 09:15:22] Ms. Rao: hi").slice(0, 4))).toBe(false);
   });
 });
