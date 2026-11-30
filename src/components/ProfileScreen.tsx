@@ -80,7 +80,9 @@ export default function ProfileScreen({ initial, onSave }: Props) {
         <Button type="submit" size="lg" className="w-full">
           Save profile
         </Button>
-        <p className="text-center text-caption text-muted">Saved on this device only.</p>
+        <p className="text-center text-caption text-muted">
+          Saved on this device only. Clearing your browser data (history, cache or cookies) will remove it.
+        </p>
       </form>
     </Card>
   );

@@ -59,7 +59,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
 
       <p className="text-center text-sm text-muted">
         {aiEnabled
-          ? "The chat's text is sent to an AI service to find what matters. Results are saved on this device only."
+          ? "The chat's text is sent to an AI service to find what matters. Results are saved on this device only, so clearing your browser data removes them."
           : "Your chat is read on your device only. Nothing is uploaded or saved online."}
       </p>
     </Card>
