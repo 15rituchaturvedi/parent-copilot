@@ -8,6 +8,7 @@
   Keep the size limits in step with public/sw.js.
 */
 import { ChatTooBigError, chatFromZip, isZip } from "./zipChat";
+import { parseWhatsAppChat } from "./parseWhatsApp";
 
 export const MAX_TEXT_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
 export const MAX_ZIP_SIZE = 200 * 1024 * 1024; // a zip can include photos and voice notes, which we skip
@@ -48,4 +49,30 @@ export async function readChatFile(file: File): Promise<ChatFileResult> {
     return fail("Please upload the .zip or .txt file from a WhatsApp export. Photos, PDFs and audio aren't supported.");
   }
   return { ok: true, name: file.name, text };
+}
+
+/**
+ * WhatsApp on Android can share several files for one export. Returns the one
+ * that really reads as a WhatsApp chat (a .txt before a .zip), or the reason
+ * none of them does. Nothing leaves the device here.
+ */
+export async function pickSharedChat(files: File[]): Promise<{ ok: true; file: File } | { ok: false; message: string }> {
+  // Chrome turns any text WhatsApp sends along with the export into a file
+  // called "shared.txt"; it is never the chat, so it is tried last.
+  const rank = (f: File) => {
+    const name = f.name.toLowerCase();
+    if (name === "shared.txt") return 3;
+    return name.endsWith(".txt") ? 0 : name.endsWith(".zip") ? 1 : 2;
+  };
+  const ordered = [...files].sort((a, b) => rank(a) - rank(b));
+  let firstProblem: string | null = null;
+  for (const file of ordered) {
+    const chat = await readChatFile(file);
+    if (chat.ok && parseWhatsAppChat(chat.text).length > 0) return { ok: true, file };
+    firstProblem ??= chat.ok ? null : chat.message;
+  }
+  return {
+    ok: false,
+    message: firstProblem ?? "This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and share it to Yaadly.",
+  };
 }
