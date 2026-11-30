@@ -15,8 +15,8 @@
 
 const SHARE_CACHE = "yaadly-share";
 const SHARED_FILE_URL = "/shared-chat";
-const MAX_TEXT_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_ZIP_SIZE = 200 * 1024 * 1024; // 200 MB
+const MAX_ZIP_SIZE = 200 * 1024 * 1024; // 200 MB, for all shared files together
+const MAX_FILES = 10;
 const CHAT_TYPES = ["text/plain", "application/zip", "application/x-zip-compressed", "application/x-zip", "multipart/x-zip"];
 const BLOCKED_TYPE = /^(image|video|audio)\/|^application\/pdf$/;
 
@@ -24,18 +24,8 @@ function isChatLike(file) {
   const name = (file.name || "").toLowerCase();
   const type = (file.type || "").split(";")[0].trim().toLowerCase();
   if (BLOCKED_TYPE.test(type)) return false;
-  return name.endsWith(".txt") || name.endsWith(".zip") || CHAT_TYPES.includes(type);
-}
-
-/** From several shared files: the WhatsApp chat .txt, else any .txt, else a .zip. */
-function pickChat(files) {
-  const lower = (f) => (f.name || "").toLowerCase();
-  return (
-    files.find((f) => lower(f).endsWith(".txt") && lower(f).startsWith("whatsapp chat")) ??
-    files.find((f) => lower(f).endsWith(".txt")) ??
-    files.find((f) => lower(f).endsWith(".zip")) ??
-    files[0]
-  );
+  // No usable type (some apps send none): let the page look inside it.
+  return name.endsWith(".txt") || name.endsWith(".zip") || CHAT_TYPES.includes(type) || type === "" || type === "application/octet-stream";
 }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -61,33 +51,32 @@ async function receiveShare(request) {
 
   if (files.length === 0) return openApp("error", "missing");
 
-  // Phones label WhatsApp's export in different ways, so we accept a file if
-  // EITHER its name ends in .txt/.zip OR its type is a text or zip type.
-  // The page checks what's really inside before anything is analysed.
-  const usable = files.filter(isChatLike);
-  if (usable.length === 0) return openApp("error", "unsupported");
-  // WhatsApp on Android can send more than one file for a single export
-  // (for example the chat .txt plus other files). We keep only the chat
-  // .txt and ignore the rest; a .zip is used only when no .txt was sent.
-  const file = pickChat(usable);
-  const name = (file.name || "").toLowerCase();
-  const type = (file.type || "").split(";")[0].trim().toLowerCase();
-  if (file.size === 0) return openApp("error", "empty");
-  const looksZip = name.endsWith(".zip") || type.includes("zip");
-  if (file.size > (looksZip ? MAX_ZIP_SIZE : MAX_TEXT_SIZE)) return openApp("error", "too-big");
+  // WhatsApp on Android can send several files for one export, labelled in
+  // different ways. We keep every file that could be the chat (up to 10) and
+  // let the page find the one that really reads as a WhatsApp chat.
+  const usable = files.filter(isChatLike).filter((f) => f.size > 0).slice(0, MAX_FILES);
+  if (usable.length === 0) {
+    return openApp("error", files.some((f) => f.size === 0) ? "empty" : "unsupported");
+  }
+  const total = usable.reduce((sum, f) => sum + f.size, 0);
+  if (total > MAX_ZIP_SIZE) return openApp("error", "too-big");
 
   try {
+    await caches.delete(SHARE_CACHE); // forget anything shared earlier
     const cache = await caches.open(SHARE_CACHE);
-    await cache.put(
-      SHARED_FILE_URL,
-      new Response(file, {
-        headers: {
-          "Content-Type": type || "application/octet-stream",
-          "X-File-Name": encodeURIComponent(file.name || "WhatsApp chat"),
-          "X-Shared-At": String(Date.now()),
-        },
-      }),
-    );
+    const sharedAt = String(Date.now());
+    for (const [index, file] of usable.entries()) {
+      await cache.put(
+        `${SHARED_FILE_URL}/${index}`,
+        new Response(file, {
+          headers: {
+            "Content-Type": (file.type || "").split(";")[0].trim().toLowerCase() || "application/octet-stream",
+            "X-File-Name": encodeURIComponent(file.name || "WhatsApp chat"),
+            "X-Shared-At": sharedAt,
+          },
+        }),
+      );
+    }
   } catch {
     return openApp("error", "storage");
   }

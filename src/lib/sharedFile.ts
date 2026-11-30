@@ -31,30 +31,33 @@ export function shareErrorMessage(reason: string | null): string {
   }
 }
 
-/** The shared file waiting for the parent to confirm, or null if there isn't one. */
-export async function loadSharedFile(): Promise<File | null> {
+/** The shared files waiting for the parent to confirm (WhatsApp can send several), or [] if none. */
+export async function loadSharedFiles(): Promise<File[]> {
   try {
-    if (!("caches" in window)) return null;
+    if (!("caches" in window)) return [];
     const cache = await caches.open(SHARE_CACHE);
-    const response = await cache.match(SHARED_FILE_URL);
-    if (!response) return null;
-    const sharedAt = Number(response.headers.get("X-Shared-At"));
-    if (!sharedAt || Date.now() - sharedAt > MAX_AGE_MS) {
-      await cache.delete(SHARED_FILE_URL);
-      return null;
+    const files: File[] = [];
+    for (const request of await cache.keys()) {
+      if (!new URL(request.url).pathname.startsWith(SHARED_FILE_URL)) continue;
+      const response = await cache.match(request);
+      if (!response) continue;
+      const sharedAt = Number(response.headers.get("X-Shared-At"));
+      if (!sharedAt || Date.now() - sharedAt > MAX_AGE_MS) continue; // too old: ignored, and cleared below
+      const name = safeName(response.headers.get("X-File-Name"));
+      const type = response.headers.get("Content-Type") ?? "";
+      files.push(new File([await response.blob()], name, { type: type === "application/octet-stream" ? "" : type }));
     }
-    const name = safeName(response.headers.get("X-File-Name"));
-    const type = response.headers.get("Content-Type") ?? "";
-    return new File([await response.blob()], name, { type: type === "application/octet-stream" ? "" : type });
+    if (files.length === 0) await caches.delete(SHARE_CACHE);
+    return files;
   } catch {
-    return null;
+    return [];
   }
 }
 
-/** Deletes the shared file from this device. */
+/** Deletes the shared files from this device. */
 export async function clearSharedFile(): Promise<void> {
   try {
-    if ("caches" in window) await (await caches.open(SHARE_CACHE)).delete(SHARED_FILE_URL);
+    if ("caches" in window) await caches.delete(SHARE_CACHE);
   } catch {
     // nothing to clean up
   }

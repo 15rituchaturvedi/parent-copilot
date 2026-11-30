@@ -21,8 +21,8 @@ import BriefScreen, { type BriefTab } from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
-import { readChatFile } from "@/lib/chatFile";
-import { clearSharedFile, loadSharedFile, shareErrorMessage } from "@/lib/sharedFile";
+import { pickSharedChat, readChatFile } from "@/lib/chatFile";
+import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/sharedFile";
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { groupItems } from "@/lib/brief";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
@@ -75,9 +75,12 @@ export default function Page() {
       if (shared === "error") {
         share = { file: null, error: shareErrorMessage(params.get("reason")) };
       } else {
-        const file = await loadSharedFile(); // also picks up a share the parent hasn't confirmed yet
-        if (file) share = { file, error: null };
-        else if (shared === "1") share = { file: null, error: shareErrorMessage(null) };
+        const files = await loadSharedFiles(); // also picks up a share the parent hasn't confirmed yet
+        if (files.length > 0) {
+          const picked = await pickSharedChat(files); // WhatsApp can send several files: find the chat
+          share = picked.ok ? { file: picked.file, error: null } : { file: null, error: picked.message };
+          if (!picked.ok) await clearSharedFile();
+        } else if (shared === "1") share = { file: null, error: shareErrorMessage(null) };
       }
       if (!share) return;
       if (saved) setView({ name: "shared", ...share });

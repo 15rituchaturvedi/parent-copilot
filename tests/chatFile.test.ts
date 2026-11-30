@@ -55,3 +55,17 @@ describe("shared file helpers", () => {
     expect(fileSize(2.4 * 1024 * 1024)).toBe("2.4 MB");
   });
 });
+
+describe("pickSharedChat", () => {
+  it("skips a .txt that isn't a chat and uses the zip that holds one", async () => {
+    const { pickSharedChat } = await import("../src/lib/chatFile");
+    const { SAMPLE_CHAT } = await import("../src/data/sampleChat");
+    const zip = zipSync({ "WhatsApp Chat with 2B.txt": strToU8(SAMPLE_CHAT) });
+    const picked = await pickSharedChat([new File(["Shared from WhatsApp"], "note.txt"), new File([zip as BlobPart], "WhatsApp Chat with 2B.zip")]);
+    expect(picked.ok && picked.file.name).toBe("WhatsApp Chat with 2B.zip");
+  });
+  it("says why when nothing is a chat", async () => {
+    const { pickSharedChat } = await import("../src/lib/chatFile");
+    expect(await pickSharedChat([new File(["hello"], "note.txt")])).toMatchObject({ ok: false });
+  });
+});
