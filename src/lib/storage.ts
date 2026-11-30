@@ -7,6 +7,7 @@ import type { ChatMessage, ChildBrief, Profile } from "./types";
   or a full storage can make localStorage throw.
 */
 
+// Keys keep the old "parent-copilot" name so data saved before the rename to Yaadly isn't lost.
 const PROFILE_KEY = "parent-copilot:profile";
 const briefKey = (childId: string) => `parent-copilot:brief:${childId}`;
 
