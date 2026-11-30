@@ -3,6 +3,7 @@
 import { UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
 import { GROUP_ORDER, groupItems, type BriefGroup } from "@/lib/brief";
+import { RECENT_DAYS } from "@/lib/analyze";
 import { fromIsoDate } from "@/lib/dates";
 import { CATEGORY_LABELS, dueLabel } from "@/lib/labels";
 import type { ActionItem, ChildBrief, ItemStatus } from "@/lib/types";
@@ -45,7 +46,7 @@ export default function BriefScreen({ childName, parentName, greeting, brief, ai
           {visible.length > 0 ? "Here's what needs your attention." : "Nothing needs your attention in this chat."}
         </p>
         <p className="text-caption text-muted">
-          {brief.items.length} found in {brief.messageCount} messages · as of{" "}
+          {brief.items.length} found in {brief.messageCount} messages from the last {RECENT_DAYS} days · as of{" "}
           {asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
         </p>
       </div>

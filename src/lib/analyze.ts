@@ -36,6 +36,17 @@ export async function isAiEnabled(): Promise<boolean> {
   }
 }
 
+/** Only the most recent days of the chat are analysed: faster, cheaper, and old news rarely matters. */
+export const RECENT_DAYS = 30;
+
+/** Messages from the last `days` days, counted back from the chat's last message (not from today). */
+export function recentMessages(messages: ChatMessage[], days = RECENT_DAYS): ChatMessage[] {
+  if (messages.length === 0) return messages;
+  const last = messages[messages.length - 1].sentAt.getTime();
+  const cutoff = last - days * 24 * 60 * 60 * 1000;
+  return messages.filter((m) => m.sentAt.getTime() >= cutoff);
+}
+
 export async function analyzeChat(messages: ChatMessage[]): Promise<AnalysisResult> {
   try {
     const response = await fetch("/api/analyze", {

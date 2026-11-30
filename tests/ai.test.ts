@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chatAsText, cleanAiItems } from "../src/lib/aiPrompt";
-import { messagesForAI } from "../src/lib/analyze";
+import { messagesForAI, recentMessages } from "../src/lib/analyze";
 import { parseWhatsAppChat } from "../src/lib/parseWhatsApp";
 import { SAMPLE_CHAT } from "../src/data/sampleChat";
 
@@ -67,5 +67,17 @@ describe("cleanAiItems", () => {
   it("returns nothing for a broken answer", () => {
     expect(cleanAiItems(null, known)).toEqual([]);
     expect(cleanAiItems({ items: "no" }, known)).toEqual([]);
+  });
+});
+
+describe("recentMessages", () => {
+  const at = (day: number) => new Date(2026, 10, day, 9, 0);
+  const msg = (id: number, day: number) => ({ id, sentAt: at(day), sender: "T", text: "x", isSystem: false, isMedia: false });
+
+  it("keeps only the last 30 days before the chat's last message", () => {
+    const messages = [msg(0, -1), msg(1, 5), msg(2, 20), msg(3, 30)]; // 30 Oct .. 30 Nov
+    expect(recentMessages(messages).map((m) => m.id)).toEqual([1, 2, 3]);
+    expect(recentMessages(messages, 10).map((m) => m.id)).toEqual([2, 3]);
+    expect(recentMessages([])).toEqual([]);
   });
 });

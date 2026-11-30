@@ -35,7 +35,7 @@ after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <
 2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
 3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .txt file is read in the browser.
 4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.
-5. **Find what matters** (`analyze.ts`): the phone sends the messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
+5. **Find what matters** (`analyze.ts`): only the last 30 days of the chat are used (`RECENT_DAYS`), counted back from its last message. The phone sends those messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
 6. **Brief** (`BriefScreen`): grouped as Needs action, Upcoming, Remember and FYI (`lib/brief.ts`).
 7. **Detail** (`DetailScreen`): the item, Confirm/Dismiss, every source message and the chat around it.
 
