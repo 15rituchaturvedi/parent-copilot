@@ -31,7 +31,7 @@ export default function manifest(): MetadataRoute.Manifest {
         files: [
           {
             name: "chat",
-            accept: [".txt", "text/plain", ".zip", "application/zip", "application/x-zip-compressed"],
+            accept: [".txt", "text/plain", ".zip", "application/zip", "application/x-zip-compressed", "application/x-zip"],
           },
         ],
       },
