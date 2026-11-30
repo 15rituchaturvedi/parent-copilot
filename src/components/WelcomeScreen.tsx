@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "./ui";
+import { Button, buttonClasses } from "./ui";
+import { FEEDBACK_URL } from "@/lib/feedback";
 import { ExportHelp } from "./UploadPanel";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { capitalise, firstName } from "@/lib/labels";
@@ -95,9 +96,14 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         <ExportHelp title="How to export your class chat" />
       </section>
 
-      <Button variant="link" className="self-center text-sm" onClick={onEditProfile}>
-        Edit profile or add a child
-      </Button>
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        <Button variant="link" className="text-sm" onClick={onEditProfile}>
+          Edit profile or add a child
+        </Button>
+        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className={buttonClasses("link", "text-sm")}>
+          💬 Send feedback
+        </a>
+      </div>
     </div>
   );
 }
