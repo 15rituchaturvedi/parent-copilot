@@ -55,19 +55,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      <details className="rounded-xl border border-line px-4 py-3">
-        <summary className="min-h-6 cursor-pointer font-semibold">How do I export the chat?</summary>
-        <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
-          <li>Open the class group in WhatsApp.</li>
-          <li>
-            <b>iPhone:</b> tap the group name, then <b>Export Chat</b>. <b>Android:</b> tap ⋮, then <b>More</b>, then <b>Export chat</b>.
-          </li>
-          <li>
-            Choose <b>Without media</b> and save the file.
-          </li>
-          <li>Upload the .zip or .txt file WhatsApp gives you. No need to unzip it.</li>
-        </ol>
-      </details>
+      <ExportHelp />
 
       <p className="text-center text-sm text-muted">
         {aiEnabled
@@ -95,5 +83,24 @@ export function UploadButton({ label, onFileChosen }: { label: string; onFileCho
         }}
       />
     </label>
+  );
+}
+
+/** The steps to export a WhatsApp chat, folded away until tapped. Also shown on the overview. */
+export function ExportHelp({ title = "How do I export the chat?" }: { title?: string }) {
+  return (
+    <details className="rounded-xl border border-line bg-card px-4 py-3">
+      <summary className="min-h-6 cursor-pointer font-semibold">{title}</summary>
+      <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
+        <li>Open the class group in WhatsApp.</li>
+        <li>
+          <b>iPhone:</b> tap the group name, then <b>Export Chat</b>. <b>Android:</b> tap ⋮, then <b>More</b>, then <b>Export chat</b>.
+        </li>
+        <li>
+          Choose <b>Without media</b> and save the file.
+        </li>
+        <li>Upload the .zip or .txt file WhatsApp gives you. No need to unzip it.</li>
+      </ol>
+    </details>
   );
 }

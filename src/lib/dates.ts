@@ -98,3 +98,12 @@ export function messageTime(date: Date): string {
   const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return `${day}, ${time}`;
 }
+
+/** "2026-11-28" seen on Mon 30 Nov -> "2 days ago" ("today", "yesterday", "Fri 6 Nov" after a week). */
+export function daysAgo(iso: string, today: Date): string {
+  const days = daysBetween(fromIsoDate(iso), today);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  return `on ${shortDay(fromIsoDate(iso))}`;
+}

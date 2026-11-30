@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import ProfileScreen from "@/components/ProfileScreen";
+import { capitalise } from "@/lib/labels";
 import WelcomeScreen, { type ChildCounts } from "@/components/WelcomeScreen";
 import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
@@ -107,6 +108,7 @@ export default function Page() {
     const brief: ChildBrief = {
       fileName,
       asOf: toIsoDate(messages[messages.length - 1].sentAt),
+      addedOn: toIsoDate(new Date()),
       messageCount: recent.length,
       peopleCount,
       items,
@@ -175,7 +177,13 @@ export default function Page() {
       }
       const open = b.items.filter((i) => (b.statuses[i.id] ?? "open") === "open");
       const groups = groupItems(open, fromIsoDate(b.asOf));
-      savedCounts[c.id] = { needsAction: groups.needsAction.length, upcoming: groups.upcoming.length, total: open.length };
+      savedCounts[c.id] = {
+        needsAction: groups.needsAction.length,
+        upcoming: groups.upcoming.length,
+        total: open.length,
+        addedOn: b.addedOn,
+        lastMessage: b.asOf,
+      };
     }
     content = (
       <WelcomeScreen profile={profile} savedCounts={savedCounts} onOpenChild={openChild} onEditProfile={() => goTo({ name: "profile" })} />
@@ -185,7 +193,7 @@ export default function Page() {
   } else if (view.name === "child" && child && profile) {
     content = brief ? (
       <BriefScreen
-        childName={child.name}
+        childName={capitalise(child.name)}
         parentName={profile.parentName}
         greeting={greeting}
         brief={brief}
@@ -199,7 +207,7 @@ export default function Page() {
       />
     ) : (
       <UploadPanel
-        childName={child.name}
+        childName={capitalise(child.name)}
         aiEnabled={aiEnabled}
         error={error}
         onFileChosen={(file) => handleFile(child.id, file)}
@@ -215,7 +223,7 @@ export default function Page() {
           messages={brief.messages}
           status={brief.statuses[item.id] ?? "open"}
           asOf={fromIsoDate(brief.asOf)}
-          childName={child.name}
+          childName={capitalise(child.name)}
           onSetStatus={(status) => setStatus(child.id, item.id, status)}
         />
       );
