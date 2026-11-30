@@ -27,13 +27,13 @@ function isChatLike(file) {
   return name.endsWith(".txt") || name.endsWith(".zip") || CHAT_TYPES.includes(type);
 }
 
-/** From several shared files, the one most likely to be the chat. */
+/** From several shared files: the WhatsApp chat .txt, else any .txt, else a .zip. */
 function pickChat(files) {
   const lower = (f) => (f.name || "").toLowerCase();
   return (
     files.find((f) => lower(f).endsWith(".txt") && lower(f).startsWith("whatsapp chat")) ??
-    files.find((f) => lower(f).endsWith(".zip")) ??
     files.find((f) => lower(f).endsWith(".txt")) ??
+    files.find((f) => lower(f).endsWith(".zip")) ??
     files[0]
   );
 }
@@ -67,7 +67,8 @@ async function receiveShare(request) {
   const usable = files.filter(isChatLike);
   if (usable.length === 0) return openApp("error", "unsupported");
   // WhatsApp on Android can send more than one file for a single export
-  // (for example the .zip and the .txt). We keep just the best one.
+  // (for example the chat .txt plus other files). We keep only the chat
+  // .txt and ignore the rest; a .zip is used only when no .txt was sent.
   const file = pickChat(usable);
   const name = (file.name || "").toLowerCase();
   const type = (file.type || "").split(";")[0].trim().toLowerCase();
