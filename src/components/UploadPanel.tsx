@@ -49,6 +49,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
       >
         <UploadButton label="Upload WhatsApp chat" onFileChosen={onFileChosen} />
         <p className="text-sm text-muted">The exported .zip or .txt file</p>
+        <p className="text-xs text-muted">💡 Tip: add a fresh export every few days, so you never miss a new message.</p>
         <Button variant="text" onClick={onTrySample}>
           Or try it with a sample class chat
         </Button>
