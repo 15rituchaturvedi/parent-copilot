@@ -4,6 +4,7 @@ import { Button } from "./ui";
 import { ExportHelp } from "./UploadPanel";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { capitalise, firstName } from "@/lib/labels";
+import { childColour, childEmoji } from "@/lib/avatars";
 import type { Profile } from "@/lib/types";
 
 /** Open items for one child, split the way the brief groups them, plus when the chat was added. */
@@ -29,8 +30,6 @@ type Props = {
   onEditProfile: () => void;
 };
 
-/** Each child gets their own avatar colour, so the cards are easy to tell apart. */
-const AVATAR_COLOURS = ["bg-brand-soft text-brand", "bg-soon-soft text-soon", "bg-later-soft text-later", "bg-urgent-soft text-urgent"];
 
 /** "2 need action · 4 upcoming", "3 to look at", "All caught up" or "No chat added yet". */
 function countsLine(counts: ChildCounts | null): { text: string; colour: string } {
@@ -67,10 +66,10 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
               aria-label={`Open ${name}'s notifications`}
             >
               <span
-                className={`grid size-14 place-items-center rounded-full font-heading text-2xl font-bold ${AVATAR_COLOURS[index % AVATAR_COLOURS.length]}`}
+                className={`grid size-14 place-items-center rounded-full font-heading text-2xl font-bold ${childColour(child, index).soft} ${childColour(child, index).strong}`}
                 aria-hidden="true"
               >
-                {child.name.trim().charAt(0).toUpperCase() || "?"}
+                {childEmoji(child) ?? (child.name.trim().charAt(0).toUpperCase() || "?")}
               </span>
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="truncate font-heading text-title font-bold">{name}</span>

@@ -45,6 +45,8 @@ export type Child = {
   name: string;
   grade: string;
   school: string;
+  avatar?: string; // an id from AVATARS in lib/avatars.ts (missing = first letter of the name)
+  colour?: string; // an id from COLOURS in lib/avatars.ts (missing = picked by position)
 };
 
 /** The parent and their children, saved on this device. */
