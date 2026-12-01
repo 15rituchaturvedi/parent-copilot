@@ -19,6 +19,7 @@ import UploadPanel from "@/components/UploadPanel";
 import ProcessingScreen, { type ProcessingStep } from "@/components/ProcessingScreen";
 import BriefScreen, { type BriefTab } from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
+import EditChildScreen, { EditParentScreen } from "@/components/EditChildScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
 import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
 import { pickSharedChat, readChatFile } from "@/lib/chatFile";
@@ -28,7 +29,7 @@ import { groupItems } from "@/lib/brief";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
-import type { ChildBrief, ItemStatus, Profile } from "@/lib/types";
+import type { Child, ChildBrief, ItemStatus, Profile } from "@/lib/types";
 
 type View =
   | { name: "loading" }
@@ -37,6 +38,8 @@ type View =
   | { name: "child"; childId: string } // shows the upload panel or the brief
   | { name: "processing"; childId: string; step: ProcessingStep }
   | { name: "detail"; childId: string; itemId: string }
+  | { name: "editChild"; childId: string | null } // null = adding a new child
+  | { name: "editParent" }
   | ({ name: "shared" } & SharedChat); // a chat shared from WhatsApp, waiting for the parent to confirm
 
 /** A chat file shared to Bellara from Android's Share menu, or why it couldn't be received. */
@@ -104,6 +107,40 @@ export default function Page() {
       setPendingShare(null);
       return goTo({ name: "shared", ...pendingShare });
     }
+    goTo({ name: "welcome" });
+  }
+
+  /** Saves one child from the overview's editor: replaces it, or adds it at the end. */
+  function saveChild(next: Child) {
+    if (!profile) return;
+    const exists = profile.children.some((c) => c.id === next.id);
+    const children = exists ? profile.children.map((c) => (c.id === next.id ? next : c)) : [...profile.children, next];
+    const updated = { ...profile, children };
+    saveProfile(updated);
+    setProfile(updated);
+    goTo({ name: "welcome" });
+  }
+
+  /** Removes a child and that child's saved brief. The editor has already asked the parent to confirm. */
+  function removeChild(childId: string) {
+    if (!profile || profile.children.length <= 1) return;
+    deleteBrief(childId);
+    const updated = { ...profile, children: profile.children.filter((c) => c.id !== childId) };
+    saveProfile(updated);
+    setProfile(updated);
+    setBriefs((all) => {
+      const rest = { ...all };
+      delete rest[childId];
+      return rest;
+    });
+    goTo({ name: "welcome" });
+  }
+
+  function saveParentName(parentName: string) {
+    if (!profile) return;
+    const updated = { ...profile, parentName };
+    saveProfile(updated);
+    setProfile(updated);
     goTo({ name: "welcome" });
   }
 
@@ -184,7 +221,7 @@ export default function Page() {
 
   // ---------- what to show ----------
 
-  const childId = "childId" in view ? view.childId : null;
+  const childId = "childId" in view && view.name !== "editChild" ? view.childId : null;
   const child = profile?.children.find((c) => c.id === childId);
   const brief = childId ? briefs[childId] : null;
   const inChild = Boolean(child);
@@ -213,8 +250,31 @@ export default function Page() {
       };
     }
     content = (
-      <WelcomeScreen profile={profile} savedCounts={savedCounts} onOpenChild={openChild} onEditProfile={() => goTo({ name: "profile" })} />
+      <WelcomeScreen
+        profile={profile}
+        savedCounts={savedCounts}
+        onOpenChild={openChild}
+        onEditChild={(id) => goTo({ name: "editChild", childId: id })}
+        onAddChild={() => goTo({ name: "editChild", childId: null })}
+        onEditParent={() => goTo({ name: "editParent" })}
+      />
     );
+  } else if (view.name === "editChild" && profile) {
+    const index = view.childId ? profile.children.findIndex((c) => c.id === view.childId) : profile.children.length;
+    const editing = view.childId ? (profile.children[index] ?? null) : null;
+    content = (
+      <EditChildScreen
+        key={view.childId ?? "new"}
+        child={editing}
+        index={index}
+        canRemove={profile.children.length > 1}
+        onSave={saveChild}
+        onRemove={() => view.childId && removeChild(view.childId)}
+        onCancel={() => goTo({ name: "welcome" })}
+      />
+    );
+  } else if (view.name === "editParent" && profile) {
+    content = <EditParentScreen name={profile.parentName} onSave={saveParentName} onCancel={() => goTo({ name: "welcome" })} />;
   } else if (view.name === "shared" && profile) {
     const children = profile.children;
     content = (
@@ -274,7 +334,7 @@ export default function Page() {
     <>
       {/* One back button: from an item it goes to the child's notifications, otherwise to the overview. */}
       <AppHeader
-        backLabel={view.name === "detail" ? "Back to notifications" : inChild ? "Back to overview" : undefined}
+        backLabel={view.name === "detail" ? "Back to notifications" : inChild || view.name === "editChild" || view.name === "editParent" ? "Back to overview" : undefined}
         onBack={() => (view.name === "detail" ? goTo({ name: "child", childId: view.childId }) : goTo({ name: "welcome" }))}
       />
       <main className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-6xl flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
