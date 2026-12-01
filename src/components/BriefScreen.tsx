@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FEEDBACK_URL } from "@/lib/feedback";
+import FeedbackFooter from "./FeedbackFooter";
 import { ExportHelp, UploadButton } from "./UploadPanel";
 import { Badge, Button, Card, Label, Notice, SectionLabel } from "./ui";
 import {
@@ -287,21 +287,6 @@ export default function BriefScreen({
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      {/* Asks for feedback right after the parent has seen the result. Opens a Google Form in a new tab. */}
-      <a
-        href={FEEDBACK_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center justify-between gap-3 rounded-xl border border-line bg-brand-soft px-4 py-3 text-sm md:mx-auto md:w-full md:max-w-md"
-      >
-        <span>
-          <b>Was this helpful?</b> Tell us in 1 minute.
-        </span>
-        <span className="shrink-0 font-semibold whitespace-nowrap text-brand">
-          Give feedback ↗
-        </span>
-      </a>
-
       <div className="flex flex-col items-center gap-2 md:mx-auto md:w-full md:max-w-md">
         <UploadButton
           label="Add new WhatsApp chat"
@@ -314,6 +299,9 @@ export default function BriefScreen({
           <ExportHelp title="How to export your class chat" />
         </div>
       </div>
+
+      {/* Same quiet feedback line as the overview, after the parent has seen the results. */}
+      <FeedbackFooter />
     </Card>
   );
 }
