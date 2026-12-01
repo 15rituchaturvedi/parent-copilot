@@ -39,3 +39,32 @@ export function countByDate(items: ActionItem[]): Record<string, number> {
   for (const item of items) if (item.date) counts[item.date] = (counts[item.date] ?? 0) + 1;
   return counts;
 }
+
+/** One row of the overview's "Coming up" panel: an open item and the child it belongs to. */
+export type ComingUpEntry = { childId: string; item: ActionItem };
+
+/**
+ * For the overview: open items happening or due today or tomorrow (by the device's
+ * date), across all children, soonest first. Also the first item after that, so the
+ * panel can say what's next when the two days are clear.
+ */
+export function comingUp(
+  children: { childId: string; items: ActionItem[] }[],
+  today: Date,
+  withinDays = 1,
+): { soon: ComingUpEntry[]; next: ComingUpEntry | null } {
+  const ahead: (ComingUpEntry & { days: number })[] = [];
+  for (const { childId, items } of children) {
+    for (const item of items) {
+      if (!item.date) continue;
+      const days = daysBetween(today, fromIsoDate(item.date));
+      if (days >= 0) ahead.push({ childId, item, days });
+    }
+  }
+  ahead.sort((a, b) => a.days - b.days || Number(b.item.isDueDate) - Number(a.item.isDueDate));
+  const strip = ({ childId, item }: ComingUpEntry) => ({ childId, item });
+  return {
+    soon: ahead.filter((e) => e.days <= withinDays).map(strip),
+    next: ahead.find((e) => e.days > withinDays) ? strip(ahead.find((e) => e.days > withinDays)!) : null,
+  };
+}

@@ -1,10 +1,12 @@
 "use client";
 
-import { buttonClasses } from "./ui";
+import { Button, Card, Label, buttonClasses } from "./ui";
 import { FEEDBACK_URL } from "@/lib/feedback";
 import { InstallCard } from "./ShareSetup";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
-import { capitalise, firstName } from "@/lib/labels";
+import { URGENCY_STYLES, capitalise, dueLabel, firstName } from "@/lib/labels";
+import { getUrgency } from "@/lib/urgency";
+import type { ComingUpEntry } from "@/lib/brief";
 import { childColour, childEmoji } from "@/lib/avatars";
 import type { Profile } from "@/lib/types";
 
@@ -31,6 +33,9 @@ type Props = {
   onEditChild: (childId: string) => void;
   onAddChild: () => void;
   onEditParent: () => void;
+  comingUp: { soon: ComingUpEntry[]; next: ComingUpEntry | null }; // today and tomorrow, and the first thing after
+  today: Date;
+  onOpenItem: (childId: string, itemId: string) => void;
 };
 
 
@@ -47,7 +52,13 @@ function countsLine(counts: ChildCounts | null): { text: string; colour: string 
 }
 
 /** The overview: one card per child. */
-export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditChild, onAddChild, onEditParent }: Props) {
+export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditChild, onAddChild, onEditParent, comingUp, today, onOpenItem }: Props) {
+  const anyChat = profile.children.some((c) => savedCounts[c.id]);
+  const firstWithoutChat = profile.children.find((c) => !savedCounts[c.id]);
+  // The child whose chat was added longest ago: the one most likely to need a fresh export.
+  const oldestChat = profile.children
+    .filter((c) => savedCounts[c.id])
+    .sort((a, b) => (savedCounts[a.id]?.addedOn ?? "").localeCompare(savedCounts[b.id]?.addedOn ?? ""))[0];
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
@@ -66,7 +77,9 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         <p className="text-muted">Here&apos;s your {profile.children.length > 1 ? "children's" : "child's"} overview for today.</p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {/* On a laptop: children on the left, a helpful panel on the right. Stacked on smaller screens. */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="grid gap-3 md:grid-cols-2">
         {profile.children.map((child, index) => {
           const counts = countsLine(savedCounts[child.id]);
           const chat = chatLine(savedCounts[child.id]);
@@ -123,6 +136,20 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         </button>
       </div>
 
+      {anyChat ? (
+        <ComingUpPanel
+          profile={profile}
+          soon={comingUp.soon}
+          next={comingUp.next}
+          today={today}
+          onOpenItem={onOpenItem}
+          onAddChat={() => oldestChat && onOpenChild(oldestChat.id)}
+        />
+      ) : (
+        <HowItWorksPanel childName={firstWithoutChat ? capitalise(firstWithoutChat.name) : null} onStart={() => firstWithoutChat && onOpenChild(firstWithoutChat.id)} />
+      )}
+      </div>
+
       <InstallCard />
 
 
@@ -134,5 +161,104 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
         </a>
       </footer>
     </div>
+  );
+}
+
+/** Before any chat is added: three steps and one button, so a new parent knows what to do. */
+function HowItWorksPanel({ childName, onStart }: { childName: string | null; onStart: () => void }) {
+  const steps = [
+    { title: "Export your class chat", text: "In WhatsApp, open the class group, then ⋮ › More › Export chat › Without media." },
+    { title: "Add it to Bellara", text: "Upload the file here. On Android you can share it straight to Bellara." },
+    { title: "Get your to-do list", text: "Deadlines, events and things to bring, each with the message it came from." },
+  ];
+  return (
+    <Card as="section" className="flex flex-col gap-4">
+      <Label className="text-brand">How Bellara works</Label>
+      <ol className="flex flex-col gap-4">
+        {steps.map((step, i) => (
+          <li key={step.title} className="grid grid-cols-[36px_1fr] gap-3">
+            <span className="grid size-9 place-items-center rounded-full bg-brand-soft font-heading font-bold text-brand" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span className="flex flex-col gap-0.5">
+              <span className="font-semibold">{step.title}</span>
+              <span className="text-sm text-muted">{step.text}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {childName && <Button onClick={onStart}>Add {childName}&apos;s first chat</Button>}
+    </Card>
+  );
+}
+
+type ComingUpProps = {
+  profile: Profile;
+  soon: ComingUpEntry[];
+  next: ComingUpEntry | null;
+  today: Date;
+  onOpenItem: (childId: string, itemId: string) => void;
+  onAddChat: () => void;
+};
+
+/**
+ * Once chats are added: what's happening or due today and tomorrow, across all children.
+ * When those two days are clear it shows the next thing after; when nothing is ahead, a nudge to add a fresh chat.
+ */
+function ComingUpPanel({ profile, soon, next, today, onOpenItem, onAddChat }: ComingUpProps) {
+  const row = (entry: ComingUpEntry) => <ComingUpRow key={`${entry.childId}-${entry.item.id}`} profile={profile} entry={entry} today={today} onOpenItem={onOpenItem} />;
+  return (
+    <Card as="section" className="flex flex-col gap-3">
+      <Label className="text-brand">Coming up · today and tomorrow</Label>
+      {soon.length > 0 ? (
+        <ul className="flex flex-col gap-2">{soon.map(row)}</ul>
+      ) : next ? (
+        <>
+          <p className="font-semibold text-done">✓ Nothing for today or tomorrow.</p>
+          <p className="text-sm text-muted">Next after that:</p>
+          <ul className="flex flex-col gap-2">{row(next)}</ul>
+        </>
+      ) : (
+        <>
+          <p className="font-semibold text-done">✓ All caught up. Nothing coming up.</p>
+          <p className="text-sm text-muted">Class chats move fast. Add a fresh export every few days so you don&apos;t miss anything new.</p>
+          <Button variant="secondary" onClick={onAddChat}>
+            ➕ Add a new chat
+          </Button>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** One item: the child's avatar, the title, and the child's name with the date. Tapping opens the item. */
+function ComingUpRow({ profile, entry, today, onOpenItem }: { profile: Profile; entry: ComingUpEntry; today: Date; onOpenItem: (childId: string, itemId: string) => void }) {
+  const { childId, item } = entry;
+  const index = profile.children.findIndex((c) => c.id === childId);
+  const child = profile.children[index];
+  if (!child) return null;
+  const colour = childColour(child, index);
+  const urgency = URGENCY_STYLES[getUrgency(item, today)];
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpenItem(childId, item.id)}
+        className="grid w-full grid-cols-[40px_1fr_auto] items-center gap-3 rounded-xl border border-line bg-card px-3 py-2.5 text-left"
+      >
+        <span className={`grid size-10 place-items-center rounded-full text-xl font-bold ${colour.soft} ${colour.strong}`} aria-hidden="true">
+          {childEmoji(child) ?? (child.name.trim().charAt(0).toUpperCase() || "?")}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-semibold">{item.title}</span>
+          <span className="truncate text-sm text-muted">
+            {capitalise(child.name)} · <span className={`font-semibold ${urgency.text}`}>{dueLabel(item, today)}</span>
+          </span>
+        </span>
+        <span className="text-xl text-muted" aria-hidden="true">
+          ›
+        </span>
+      </button>
+    </li>
   );
 }

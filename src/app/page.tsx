@@ -25,7 +25,7 @@ import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
 import { pickSharedChat, readChatFile } from "@/lib/chatFile";
 import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/sharedFile";
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
-import { groupItems } from "@/lib/brief";
+import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -257,6 +257,20 @@ export default function Page() {
         onEditChild={(id) => goTo({ name: "editChild", childId: id })}
         onAddChild={() => goTo({ name: "editChild", childId: null })}
         onEditParent={() => goTo({ name: "editParent" })}
+        comingUp={comingUp(
+          profile.children.flatMap((c) => {
+            const b = briefs[c.id];
+            if (!b) return [];
+            const open = b.items.filter((i) => (b.statuses[i.id] ?? "open") === "open");
+            return [{ childId: c.id, items: open }];
+          }),
+          new Date(),
+        )}
+        today={new Date()}
+        onOpenItem={(id, itemId) => {
+          openChild(id);
+          goTo({ name: "detail", childId: id, itemId });
+        }}
       />
     );
   } else if (view.name === "editChild" && profile) {
