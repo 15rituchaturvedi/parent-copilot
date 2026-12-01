@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chatAsText, cleanAiItems } from "../src/lib/aiPrompt";
-import { messagesForAI, recentMessages } from "../src/lib/analyze";
+import { dropOldItems, messagesForAI, recentMessages } from "../src/lib/analyze";
 import { parseWhatsAppChat } from "../src/lib/parseWhatsApp";
 import { SAMPLE_CHAT } from "../src/data/sampleChat";
 
@@ -79,6 +79,20 @@ describe("recentMessages", () => {
     expect(recentMessages(messages).map((m) => m.id)).toEqual([1, 2, 3]);
     expect(recentMessages(messages, 10).map((m) => m.id)).toEqual([2, 3]);
     expect(recentMessages([])).toEqual([]);
+  });
+
+  it("counts back from today when given, so an old chat brings back nothing", () => {
+    const messages = [msg(0, -1), msg(1, 5), msg(2, 20), msg(3, 30)]; // 30 Oct .. 30 Nov
+    expect(recentMessages(messages, 30, new Date(2026, 11, 20)).map((m) => m.id)).toEqual([2, 3]); // from 20 Nov
+    expect(recentMessages(messages, 30, new Date(2027, 2, 1))).toEqual([]);
+  });
+});
+
+describe("dropOldItems", () => {
+  const item = (id: string, date: string | null) => ({ id, title: id, category: "event" as const, date, isDueDate: false, action: "", changedFrom: null, sourceMessageIds: [] });
+  it("drops items dated before the 30-day window and keeps undated ones", () => {
+    const items = [item("july", "2026-07-12"), item("oct31", "2026-10-31"), item("nov1", "2026-11-01"), item("none", null), item("dec", "2026-12-05")];
+    expect(dropOldItems(items, new Date(2026, 11, 1)).map((i) => i.id)).toEqual(["nov1", "none", "dec"]);
   });
 });
 

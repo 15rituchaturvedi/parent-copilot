@@ -1,6 +1,7 @@
 import { findActionItems } from "./mockAnalyze";
 import type { MessageForAI } from "./aiPrompt";
 import type { ActionItem, ChatMessage } from "./types";
+import { startOfDay, toIsoDate } from "./dates";
 
 /*
   The analysis step the screens call.
@@ -39,12 +40,24 @@ export async function isAiEnabled(): Promise<boolean> {
 /** Only the most recent days of the chat are analysed: faster, cheaper, and old news rarely matters. */
 export const RECENT_DAYS = 30;
 
-/** Messages from the last `days` days, counted back from the chat's last message (not from today). */
-export function recentMessages(messages: ChatMessage[], days = RECENT_DAYS): ChatMessage[] {
+/**
+ * Messages from the last `days` days, counted back from `until`: today for a parent's
+ * own chat, or the chat's last message for the built-in sample (its dates are fixed).
+ */
+export function recentMessages(messages: ChatMessage[], days = RECENT_DAYS, until?: Date): ChatMessage[] {
   if (messages.length === 0) return messages;
-  const last = messages[messages.length - 1].sentAt.getTime();
-  const cutoff = last - days * 24 * 60 * 60 * 1000;
+  const end = until ?? messages[messages.length - 1].sentAt;
+  const cutoff = startOfDay(end).getTime() - days * 24 * 60 * 60 * 1000;
   return messages.filter((m) => m.sentAt.getTime() >= cutoff);
+}
+
+/**
+ * Leaves out items dated before the window, e.g. a message this month that mentions
+ * an old trip. Items with no date are kept.
+ */
+export function dropOldItems(items: ActionItem[], until: Date, days = RECENT_DAYS): ActionItem[] {
+  const cutoff = toIsoDate(new Date(until.getFullYear(), until.getMonth(), until.getDate() - days));
+  return items.filter((i) => !i.date || i.date >= cutoff);
 }
 
 export async function analyzeChat(messages: ChatMessage[]): Promise<AnalysisResult> {
