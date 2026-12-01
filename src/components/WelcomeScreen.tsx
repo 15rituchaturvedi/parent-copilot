@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, Card, Label, buttonClasses } from "./ui";
-import { FEEDBACK_URL } from "@/lib/feedback";
+import { Button, Card, Label } from "./ui";
+import FeedbackFooter from "./FeedbackFooter";
 import { InstallCard } from "./ShareSetup";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { URGENCY_STYLES, capitalise, dueLabel, firstName } from "@/lib/labels";
@@ -152,13 +152,7 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
       <InstallCard />
 
 
-      {/* A quiet footer, so feedback doesn't compete with the children. The brief screen asks too, right after the results. */}
-      <footer className="mt-4 flex flex-col items-center gap-3 border-t border-line pt-5 text-center sm:flex-row sm:justify-center">
-        <p className="text-sm text-muted">Something missing or confusing? We&apos;d love to hear.</p>
-        <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "text-sm")}>
-          💬 Send feedback
-        </a>
-      </footer>
+      <FeedbackFooter />
     </div>
   );
 }
