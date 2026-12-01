@@ -1,7 +1,7 @@
 /*
-  Helps a parent install Yaadly as an app on Android, so it shows up in
+  Helps a parent install Bellara as an app on Android, so it shows up in
   WhatsApp's Share menu. Chrome fires "beforeinstallprompt" once, early, when
-  the app can be installed; we keep that event so an "Install Yaadly" button
+  the app can be installed; we keep that event so an "Install Bellara" button
   can show Chrome's install dialog later.
 */
 
@@ -44,7 +44,7 @@ export async function promptInstall(): Promise<boolean> {
   return outcome === "accepted";
 }
 
-/** Android phone or tablet (the only place sharing to Yaadly works today). */
+/** Android phone or tablet (the only place sharing to Bellara works today). */
 export function isAndroid(): boolean {
   return /android/i.test(navigator.userAgent);
 }
@@ -54,7 +54,7 @@ export function isIOS(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 }
 
-/** True when Yaadly is running as an installed app rather than in a browser tab. */
+/** True when Bellara is running as an installed app rather than in a browser tab. */
 export function isInstalledApp(): boolean {
   const iosHomeScreen = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   return iosHomeScreen || window.matchMedia("(display-mode: standalone)").matches;

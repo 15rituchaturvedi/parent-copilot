@@ -93,7 +93,7 @@ export function UploadButton({ label, onFileChosen }: { label: string; onFileCho
 /** The steps to export a WhatsApp chat, folded away until tapped. Also shown on the overview. */
 export function ExportHelp({ title = "How do I export the chat?" }: { title?: string }) {
   const { android, installed } = useShareSetup();
-  // In the installed app on Android, sharing straight to Yaadly is quickest.
+  // In the installed app on Android, sharing straight to Bellara is quickest.
   const share = android && installed;
   return (
     <details className="rounded-xl border border-line bg-card px-4 py-3">
@@ -109,7 +109,7 @@ export function ExportHelp({ title = "How do I export the chat?" }: { title?: st
               Choose <b>Without media</b>.
             </li>
             <li>
-              In the Share menu, pick <b>Yaadly</b> (it may be under <b>More</b>). Check the file and tap <b>Analyse</b>.
+              In the Share menu, pick <b>Bellara</b> (it may be under <b>More</b>). Check the file and tap <b>Analyse</b>.
             </li>
           </>
         ) : (

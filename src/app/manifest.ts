@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 /*
   The web app manifest. Next serves it at /manifest.webmanifest and links it
-  from every page. It lets Android install Yaadly as an app, and the
-  share_target part puts Yaadly in the Share menu for .txt and .zip files,
+  from every page. It lets Android install Bellara as an app, and the
+  share_target part puts Bellara in the Share menu for .txt and .zip files,
   so a parent can send a WhatsApp export straight here. public/sw.js
   receives the shared file.
 */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Yaadly",
-    short_name: "Yaadly",
+    name: "Bellara",
+    short_name: "Bellara",
     description: "Your class WhatsApp group as a to-do list, with proof from the chat.",
     id: "/",
     start_url: "/",

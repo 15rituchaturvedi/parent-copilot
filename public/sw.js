@@ -1,6 +1,6 @@
 /*
-  Yaadly's service worker. It has ONE job: receive a WhatsApp export that a
-  parent shares to Yaadly from Android's Share menu.
+  Bellara's service worker. It has ONE job: receive a WhatsApp export that a
+  parent shares to Bellara from Android's Share menu.
 
   Android sends the file as a POST to /share-target (see src/app/manifest.ts).
   We check it, keep it on this device in Cache Storage, and open the app at

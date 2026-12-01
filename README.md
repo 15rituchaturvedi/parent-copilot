@@ -1,4 +1,4 @@
-# Yaadly (proof of concept)
+# Bellara (proof of concept)
 
 Upload an exported WhatsApp school-group chat (.zip or .txt) and see only what you need to know or do. Every item shows the message it came from.
 
