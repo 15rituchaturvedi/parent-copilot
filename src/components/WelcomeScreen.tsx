@@ -54,7 +54,6 @@ function countsLine(counts: ChildCounts | null): { text: string; colour: string 
 /** The overview: one card per child. */
 export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditChild, onAddChild, onEditParent, comingUp, today, onOpenItem }: Props) {
   const anyChat = profile.children.some((c) => savedCounts[c.id]);
-  const firstWithoutChat = profile.children.find((c) => !savedCounts[c.id]);
   // The child whose chat was added longest ago: the one most likely to need a fresh export.
   const oldestChat = profile.children
     .filter((c) => savedCounts[c.id])
@@ -146,7 +145,7 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
           onAddChat={() => oldestChat && onOpenChild(oldestChat.id)}
         />
       ) : (
-        <HowItWorksPanel childName={firstWithoutChat ? capitalise(firstWithoutChat.name) : null} onStart={() => firstWithoutChat && onOpenChild(firstWithoutChat.id)} />
+        <HowItWorksPanel />
       )}
       </div>
 
@@ -164,11 +163,11 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
   );
 }
 
-/** Before any chat is added: three steps and one button, so a new parent knows what to do. */
-function HowItWorksPanel({ childName, onStart }: { childName: string | null; onStart: () => void }) {
+/** Before any chat is added: three steps, so a new parent knows to tap a child's card. */
+function HowItWorksPanel() {
   const steps = [
     { title: "Export your class chat", text: "In WhatsApp, open the class group, then ⋮ › More › Export chat › Without media." },
-    { title: "Add it to Bellara", text: "Upload the file here. On Android you can share it straight to Bellara." },
+    { title: "Tap your child's card", text: "Then upload the chat file. On Android you can also share it straight to Bellara from WhatsApp." },
     { title: "Get your to-do list", text: "Deadlines, events and things to bring, each with the message it came from." },
   ];
   return (
@@ -187,7 +186,6 @@ function HowItWorksPanel({ childName, onStart }: { childName: string | null; onS
           </li>
         ))}
       </ol>
-      {childName && <Button onClick={onStart}>Add {childName}&apos;s first chat</Button>}
     </Card>
   );
 }
