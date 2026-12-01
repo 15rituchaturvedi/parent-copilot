@@ -10,7 +10,7 @@ type Props = {
   onSave: (profile: Profile) => void;
 };
 
-const emptyChild = (): Child => ({
+export const emptyChild = (): Child => ({
   id: `child-${Date.now()}-${Math.round(Math.random() * 1e6)}`,
   name: "",
   grade: "",
@@ -194,7 +194,7 @@ type FieldProps = {
   optional?: boolean; // shows "(optional)" after the label
 };
 
-function Field({
+export function Field({
   id,
   label,
   value,
@@ -231,7 +231,7 @@ type AvatarPickerProps = {
 };
 
 /** A preview circle (wider screens only), then a row of animals and a row of colours to choose from. */
-function AvatarPicker({ child, index, onPick }: AvatarPickerProps) {
+export function AvatarPicker({ child, index, onPick }: AvatarPickerProps) {
   const colour = childColour(child, index);
   const emoji = childEmoji(child);
   return (
