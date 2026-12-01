@@ -54,7 +54,6 @@ function countsLine(counts: ChildCounts | null): { text: string; colour: string 
 /** The overview: one card per child. */
 export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEditChild, onAddChild, onEditParent, comingUp, today, onOpenItem }: Props) {
   const anyChat = profile.children.some((c) => savedCounts[c.id]);
-  const withoutChat = profile.children.filter((c) => !savedCounts[c.id]);
   // The child whose chat was added longest ago: the one most likely to need a fresh export.
   const oldestChat = profile.children
     .filter((c) => savedCounts[c.id])
@@ -146,7 +145,7 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
           onAddChat={() => oldestChat && onOpenChild(oldestChat.id)}
         />
       ) : (
-        <HowItWorksPanel kids={withoutChat.map((c) => ({ id: c.id, name: capitalise(c.name) }))} onStart={onOpenChild} />
+        <HowItWorksPanel />
       )}
       </div>
 
@@ -164,11 +163,11 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
   );
 }
 
-/** Before any chat is added: three steps and one button, so a new parent knows what to do. */
-function HowItWorksPanel({ kids, onStart }: { kids: { id: string; name: string }[]; onStart: (childId: string) => void }) {
+/** Before any chat is added: three steps, so a new parent knows to tap a child's card. */
+function HowItWorksPanel() {
   const steps = [
     { title: "Export your class chat", text: "In WhatsApp, open the class group, then ⋮ › More › Export chat › Without media." },
-    { title: "Add it to Bellara", text: "Upload the file here. On Android you can share it straight to Bellara." },
+    { title: "Tap your child's card", text: "Then upload the chat file. On Android you can also share it straight to Bellara from WhatsApp." },
     { title: "Get your to-do list", text: "Deadlines, events and things to bring, each with the message it came from." },
   ];
   return (
@@ -187,14 +186,6 @@ function HowItWorksPanel({ kids, onStart }: { kids: { id: string; name: string }
           </li>
         ))}
       </ol>
-      {/* One button per child: "Add Atharv's first chat" for one child, "Add Atharv's chat", "Add Myra's chat" for several. */}
-      <div className={`grid gap-2 ${kids.length > 1 ? "sm:grid-cols-2 lg:grid-cols-1" : ""}`}>
-        {kids.map((kid, i) => (
-          <Button key={kid.id} variant={i === 0 ? "primary" : "secondary"} onClick={() => onStart(kid.id)}>
-            {kids.length === 1 ? `Add ${kid.name}'s first chat` : `Add ${kid.name}'s chat`}
-          </Button>
-        ))}
-      </div>
     </Card>
   );
 }
