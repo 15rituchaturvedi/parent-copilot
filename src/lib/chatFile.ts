@@ -74,6 +74,6 @@ export async function pickSharedChat(files: File[]): Promise<{ ok: true; file: F
   }
   return {
     ok: false,
-    message: firstProblem ?? "This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and share it to Yaadly.",
+    message: firstProblem ?? "This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and share it to Bellara.",
   };
 }

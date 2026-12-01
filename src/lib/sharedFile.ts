@@ -1,5 +1,5 @@
 /*
-  Picks up a chat file that was shared to Yaadly from Android's Share menu.
+  Picks up a chat file that was shared to Bellara from Android's Share menu.
 
   public/sw.js receives the share and keeps the file in this browser's
   Cache Storage until the parent taps Analyse or Cancel. These helpers read
@@ -7,7 +7,7 @@
 */
 
 // The same names as in public/sw.js.
-const SHARE_CACHE = "yaadly-share";
+const SHARE_CACHE = "yaadly-share"; // old name kept so it matches public/sw.js on phones that still run the old worker
 const SHARED_FILE_URL = "/shared-chat";
 const MAX_AGE_MS = 60 * 60 * 1000; // a file left unconfirmed for an hour is thrown away
 
@@ -15,7 +15,7 @@ const MAX_AGE_MS = 60 * 60 * 1000; // a file left unconfirmed for an hour is thr
 export function shareErrorMessage(reason: string | null): string {
   switch (reason) {
     case "missing":
-      return "Yaadly needs the exported chat file. In WhatsApp, open the group, tap ⋮ › More › Export chat › Without media, then pick Yaadly.";
+      return "Bellara needs the exported chat file. In WhatsApp, open the group, tap ⋮ › More › Export chat › Without media, then pick Bellara.";
     case "too-many":
       return "Please share one chat at a time.";
     case "unsupported":
@@ -25,7 +25,7 @@ export function shareErrorMessage(reason: string | null): string {
     case "too-big":
       return "That file is too big. Export the chat again with “Without media”.";
     case "storage":
-      return "Couldn't receive the file on this device. Open Yaadly and use Upload instead.";
+      return "Couldn't receive the file on this device. Open Bellara and use Upload instead.";
     default:
       return "Something went wrong receiving the file. Please share it again.";
   }

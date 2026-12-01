@@ -5,7 +5,7 @@ import { Button } from "./ui";
 import { canInstall, isAndroid, isInstalledApp, isIOS, onInstallChange, promptInstall } from "@/lib/install";
 
 
-/** Where Yaadly is running, read after the page loads (the server can't know). */
+/** Where Bellara is running, read after the page loads (the server can't know). */
 export function useShareSetup() {
   const [state, setState] = useState({ android: false, ios: false, installed: false, installable: false });
   useEffect(() => {
@@ -18,7 +18,7 @@ export function useShareSetup() {
 }
 
 /**
- * Shown on Android when Yaadly is open in Chrome, not as an installed app:
+ * Shown on Android when Bellara is open in Chrome, not as an installed app:
  * explains how to install it so WhatsApp can share chats straight to it.
  */
 export function InstallCard() {
@@ -32,35 +32,35 @@ export function InstallCard() {
       <h2 id="install-card-title" className="text-heading text-brand">
         📲 Share chats straight from WhatsApp
       </h2>
-      <p className="text-sm text-ink">Install Yaadly on this phone and it appears in WhatsApp&apos;s Share menu. No saving or uploading files.</p>
+      <p className="text-sm text-ink">Install Bellara on this phone and it appears in WhatsApp&apos;s Share menu. No saving or uploading files.</p>
       <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
         <li>
           {installable ? (
             <>
-              Tap <b>Install Yaadly</b> below.
+              Tap <b>Install Bellara</b> below.
             </>
           ) : (
             <>
               In Chrome, tap <b>⋮</b>, then <b>Install app</b>.
             </>
           )}{" "}
-          If you added Yaadly to your home screen before, remove that icon first.
+          If you added Bellara to your home screen before, remove that icon first.
         </li>
         <li>
           In WhatsApp, open the class group and tap <b>⋮</b>, <b>More</b>, <b>Export chat</b>, <b>Without media</b>.
         </li>
         <li>
-          Pick <b>Yaadly</b> in the Share menu (it may be under <b>More</b>), check the file and tap <b>Analyse</b>.
+          Pick <b>Bellara</b> in the Share menu (it may be under <b>More</b>), check the file and tap <b>Analyse</b>.
         </li>
       </ol>
-      {installable && <Button onClick={() => promptInstall()}>Install Yaadly</Button>}
+      {installable && <Button onClick={() => promptInstall()}>Install Bellara</Button>}
     </section>
   );
 }
 
 /**
  * iPhone: web apps can't join the Share menu, but parents who like an app icon
- * can add Yaadly to the Home Screen. Saved lists don't move between Safari and
+ * can add Bellara to the Home Screen. Saved lists don't move between Safari and
  * the Home Screen app, so we say so.
  */
 function HomeScreenCard() {
@@ -69,7 +69,7 @@ function HomeScreenCard() {
       <h2 id="home-card-title" className="text-heading text-brand">
         📲 Prefer an app icon?
       </h2>
-      <p className="text-sm text-ink">You can add Yaadly to your Home Screen. It opens full screen, just like an app. This is optional.</p>
+      <p className="text-sm text-ink">You can add Bellara to your Home Screen. It opens full screen, just like an app. This is optional.</p>
       <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-muted">
         <li>
           In Safari, tap the <b>Share</b> button (the square with an arrow).
@@ -77,7 +77,7 @@ function HomeScreenCard() {
         <li>
           Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.
         </li>
-        <li>Open Yaadly from the new icon from now on.</li>
+        <li>Open Bellara from the new icon from now on.</li>
       </ol>
       <p className="text-xs text-muted">
         Lists saved in Safari don&apos;t move to the Home Screen app, so it&apos;s best to do this before adding your chats.

@@ -7,9 +7,9 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Yaadly",
+  title: "Bellara",
   description: "Upload your school WhatsApp group and see only what you need to know or do.",
-  appleWebApp: { title: "Yaadly" },
+  appleWebApp: { title: "Bellara" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 

@@ -39,7 +39,7 @@ type View =
   | { name: "detail"; childId: string; itemId: string }
   | ({ name: "shared" } & SharedChat); // a chat shared from WhatsApp, waiting for the parent to confirm
 
-/** A chat file shared to Yaadly from Android's Share menu, or why it couldn't be received. */
+/** A chat file shared to Bellara from Android's Share menu, or why it couldn't be received. */
 type SharedChat = { file: File | null; error: string | null };
 
 export default function Page() {

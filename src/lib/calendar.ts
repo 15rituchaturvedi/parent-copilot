@@ -2,7 +2,7 @@
   "Add to calendar": builds a small calendar file (.ics) for one item.
 
   The phone's own calendar app opens the file, saves the event and shows the
-  reminder, so Yaadly needs no server and nothing installed. The event is
+  reminder, so Bellara needs no server and nothing installed. The event is
   all-day on the item's date, with an alert at 6 pm the evening before.
 */
 import type { ActionItem } from "./types";
@@ -32,7 +32,7 @@ export function makeCalendarFile(item: ActionItem, childName: string, now = new 
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Yaadly//EN",
+    "PRODID:-//Bellara//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
@@ -41,7 +41,7 @@ export function makeCalendarFile(item: ActionItem, childName: string, now = new 
     `DTSTART;VALUE=DATE:${compactDate(item.date)}`,
     `DTEND;VALUE=DATE:${nextDay(item.date)}`,
     `SUMMARY:${escapeText(title)}`,
-    `DESCRIPTION:${escapeText(item.action + "\n\nFrom the class WhatsApp chat, via Yaadly.")}`,
+    `DESCRIPTION:${escapeText(item.action + "\n\nFrom the class WhatsApp chat, via Bellara.")}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
     `DESCRIPTION:${escapeText(title)}`,

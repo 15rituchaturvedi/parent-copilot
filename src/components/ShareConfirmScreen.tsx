@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * Shown when a WhatsApp export is shared to Yaadly from Android's Share menu.
+ * Shown when a WhatsApp export is shared to Bellara from Android's Share menu.
  * Nothing is sent to the AI until the parent checks the file and taps Analyse.
  */
 export default function ShareConfirmScreen({ file, error, kids: children, hasBrief, onAnalyse, onCancel, onUploadInstead }: Props) {
