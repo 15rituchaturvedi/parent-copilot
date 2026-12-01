@@ -1,8 +1,8 @@
 /** The coloured band at the top of every screen, with an optional back button. */
 export default function AppHeader({ backLabel, onBack }: { backLabel?: string; onBack?: () => void }) {
   return (
-    <header className="bg-gradient-to-br from-brand to-brand-light px-4 py-6">
-      <div className="mx-auto flex max-w-md md:max-w-3xl lg:max-w-6xl items-center justify-between gap-3">
+    <header className="bg-gradient-to-br from-brand to-brand-light py-6">
+      <div className="mx-auto flex max-w-md md:max-w-3xl lg:max-w-6xl items-center justify-between gap-3 px-4">
         <div className="flex min-w-0 items-center gap-3 text-on-brand">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-card" aria-hidden="true">
             <svg width="40" height="40" viewBox="0 0 28 28">
