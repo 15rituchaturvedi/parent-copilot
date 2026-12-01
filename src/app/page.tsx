@@ -21,12 +21,12 @@ import BriefScreen, { type BriefTab } from "@/components/BriefScreen";
 import DetailScreen from "@/components/DetailScreen";
 import EditChildScreen, { EditParentScreen } from "@/components/EditChildScreen";
 import { parseWhatsAppChat } from "@/lib/parseWhatsApp";
-import { analyzeChat, isAiEnabled, recentMessages } from "@/lib/analyze";
+import { RECENT_DAYS, analyzeChat, dropOldItems, isAiEnabled, recentMessages } from "@/lib/analyze";
 import { pickSharedChat, readChatFile } from "@/lib/chatFile";
 import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/sharedFile";
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
-import { fromIsoDate, toIsoDate } from "@/lib/dates";
+import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
 import type { Child, ChildBrief, ItemStatus, Profile } from "@/lib/types";
@@ -152,7 +152,8 @@ export default function Page() {
     goTo({ name: "child", childId });
   }
 
-  async function processChat(childId: string, text: string, fileName: string) {
+  /** sample: the built-in demo chat, whose dates are fixed, so its 30 days count back from its own last message. */
+  async function processChat(childId: string, text: string, fileName: string, sample = false) {
     setError(null);
     setProcessing({ fileName, messageCount: 0, peopleCount: 0 });
     goTo({ name: "processing", childId, step: "parsing" });
@@ -168,8 +169,18 @@ export default function Page() {
     setProcessing({ fileName, messageCount: messages.length, peopleCount });
 
     goTo({ name: "processing", childId, step: "analyzing" });
-    const recent = recentMessages(messages); // only the last 30 days, for a quicker answer
-    const { items, mode, problem } = await analyzeChat(recent);
+    // Only the last 30 days, counted back from today, so old messages can't come back as to-dos.
+    const until = sample ? messages[messages.length - 1].sentAt : new Date();
+    const recent = recentMessages(messages, RECENT_DAYS, until);
+    if (recent.length === 0) {
+      const newest = shortDay(messages[messages.length - 1].sentAt);
+      setError(`This chat has no messages from the last ${RECENT_DAYS} days (the newest is from ${newest}). Export the chat again to get the latest messages.`);
+      goTo({ name: "child", childId });
+      return;
+    }
+    const result = await analyzeChat(recent);
+    const { mode, problem } = result;
+    const items = dropOldItems(result.items, until); // e.g. a recent message that mentions an old trip
 
     const brief: ChildBrief = {
       fileName,
@@ -325,7 +336,7 @@ export default function Page() {
         aiEnabled={aiEnabled}
         error={error}
         onFileChosen={(file) => handleFile(child.id, file)}
-        onTrySample={() => processChat(child.id, SAMPLE_CHAT, SAMPLE_CHAT_NAME)}
+        onTrySample={() => processChat(child.id, SAMPLE_CHAT, SAMPLE_CHAT_NAME, true)}
       />
     );
   } else if (view.name === "detail" && child && brief) {
