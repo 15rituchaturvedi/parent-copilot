@@ -2,6 +2,7 @@
 
 import { AUDIENCE_LINE } from "@/lib/grades";
 import { EmptyBagDoodle } from "./Doodles";
+import HowToVideo from "./HowToVideo";
 import { useState } from "react";
 import { buttonClasses, Button, Card, Label, Notice } from "./ui";
 import { InstallCard, useShareSetup } from "./ShareSetup";
@@ -57,6 +58,8 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
       </div>
 
       {error && <Notice tone="error">{error}</Notice>}
+
+      <HowToVideo />
 
       <ExportHelp />
 
