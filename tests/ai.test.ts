@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chatAsText, cleanAiItems } from "../src/lib/aiPrompt";
 import { dropOldItems, messagesForAI, recentMessages } from "../src/lib/analyze";
 import { parseWhatsAppChat } from "../src/lib/parseWhatsApp";
-import { SAMPLE_CHAT } from "../src/data/sampleChat";
+import { GRADE2B_CHAT as SAMPLE_CHAT } from "./fixtures/grade2b";
 
 describe("messagesForAI", () => {
   const messages = parseWhatsAppChat(SAMPLE_CHAT);

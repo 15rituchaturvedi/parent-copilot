@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 (it's designed for a phone-width screen, about 390px; in Chrome use DevTools' device toolbar). Tap "try it with a sample class chat", or upload one of the files in `samples/`.
+Open http://localhost:3000 (it's designed for a phone-width screen, about 390px; in Chrome use DevTools' device toolbar). Tap "try it with a sample class chat", or upload one of the files in `samples/`. Those files have fixed dates, and Bellara only reads the last 30 days, so older ones will be refused: `lkg-sunflowers-android.txt` ends on 18/12/2026.
 
 ## Checks
 
@@ -65,7 +65,7 @@ src/
   lib/urgency.ts, brief.ts  red/orange/later and the four brief groups
   lib/storage.ts            saving on the device
   lib/dates.ts, labels.ts   helpers
-  data/sampleChat.ts        the made-up Grade 2B chat
+  data/sampleChat.ts        the made-up LKG chat for "try a sample" (its dates move to end today)
 samples/                    test chats to upload
 tests/                      Vitest tests
 ```

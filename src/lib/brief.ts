@@ -1,4 +1,4 @@
-import { daysBetween, fromIsoDate } from "./dates";
+import { daysBetween, fromIsoDate, toIsoDate } from "./dates";
 import { getUrgency, sortByUrgency } from "./urgency";
 import type { ActionItem } from "./types";
 
@@ -67,4 +67,19 @@ export function comingUp(
     soon: ahead.filter((e) => e.days <= withinDays).map(strip),
     next: ahead.find((e) => e.days > withinDays) ? strip(ahead.find((e) => e.days > withinDays)!) : null,
   };
+}
+
+/** Kinds of items that end up in the school bag (or on the child) the next morning. */
+const BAG_WORDS = /\b(wear|dress|costume|bring|carry|pack|send|tiffin|snack|bottle|return|submit|hand in)\b/i;
+
+/** Open items for tomorrow that the parent packs or hands over the night before. */
+export function bagItems(items: ActionItem[], asOf: Date): ActionItem[] {
+  const tomorrow = new Date(asOf);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const iso = toIsoDate(tomorrow);
+  return items.filter(
+    (i) =>
+      i.date === iso &&
+      (i.category === "bring" || i.category === "homework" || i.category === "form" || BAG_WORDS.test(i.action)),
+  );
 }

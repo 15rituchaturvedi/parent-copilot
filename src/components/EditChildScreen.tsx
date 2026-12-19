@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card, Notice } from "./ui";
-import { AvatarPicker, Field, emptyChild } from "./ProfileScreen";
+import { AvatarPicker, Field, GradePicker, emptyChild } from "./ProfileScreen";
 import { capitalise } from "@/lib/labels";
 import type { Child } from "@/lib/types";
 
@@ -41,10 +41,8 @@ export default function EditChildScreen({ child, index, canRemove, onSave, onRem
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Field id="child-name" label="Child Name" required value={draft.name} placeholder="Enter your child's name" onChange={(v) => update("name", v)} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="child-grade" label="Grade" optional value={draft.grade} placeholder="e.g. Grade 4" onChange={(v) => update("grade", v)} />
-          <Field id="child-school" label="School" optional value={draft.school} placeholder="School name" onChange={(v) => update("school", v)} />
-        </div>
+        <Field id="child-school" label="School" optional value={draft.school} placeholder="School name" onChange={(v) => update("school", v)} />
+        <GradePicker id="child-grade" value={draft.grade} onChange={(v) => update("grade", v)} />
         <AvatarPicker child={draft} index={index} onPick={(field, value) => update(field, value)} />
 
         {error && <Notice tone="error">{error}</Notice>}

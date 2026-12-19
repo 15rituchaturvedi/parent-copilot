@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseWhatsAppChat } from "../src/lib/parseWhatsApp";
-import { SAMPLE_CHAT } from "../src/data/sampleChat";
+import { GRADE2B_CHAT as SAMPLE_CHAT } from "./fixtures/grade2b";
 
 describe("parseWhatsAppChat", () => {
   it("reads Android lines with DD/MM dates", () => {

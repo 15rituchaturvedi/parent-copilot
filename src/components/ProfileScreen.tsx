@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Card, Label, Notice } from "./ui";
 import { AVATARS, COLOURS, childColour, childEmoji } from "@/lib/avatars";
 import type { Child, Profile } from "@/lib/types";
+import { AUDIENCE_LINE, GRADE_OPTIONS } from "@/lib/grades";
 
 type Props = {
   initial: Profile | null; // null the first time; the saved profile when editing
@@ -62,6 +63,7 @@ export default function ProfileScreen({ initial, onSave }: Props) {
           Add your details and each child&apos;s school info so we can
           personalise your daily brief.
         </p>
+        <p className="text-sm font-semibold text-brand">🎒 {AUDIENCE_LINE}</p>
         <p className="text-sm text-muted">
           Fields marked <span className="text-urgent">*</span> are required.
         </p>
@@ -122,7 +124,7 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                 )}
                 {/* With one child on a wider screen, Name, Grade and School sit side by side, so the form fits without scrolling. */}
                 <div
-                  className={`grid gap-4 md:gap-3 ${children.length > 1 ? "" : "md:grid-cols-3"}`}
+                  className={`grid gap-4 md:gap-3 ${children.length > 1 ? "" : "md:grid-cols-2"}`}
                 >
                   <Field
                     id={`${child.id}-name`}
@@ -133,14 +135,6 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                     onChange={(v) => updateChild(index, "name", v)}
                   />
                   <Field
-                    id={`${child.id}-grade`}
-                    label="Grade"
-                    optional
-                    value={child.grade}
-                    placeholder="e.g. Grade 4"
-                    onChange={(v) => updateChild(index, "grade", v)}
-                  />
-                  <Field
                     id={`${child.id}-school`}
                     label="School"
                     optional
@@ -149,6 +143,11 @@ export default function ProfileScreen({ initial, onSave }: Props) {
                     onChange={(v) => updateChild(index, "school", v)}
                   />
                 </div>
+                <GradePicker
+                  id={`${child.id}-grade`}
+                  value={child.grade}
+                  onChange={(v) => updateChild(index, "grade", v)}
+                />
                 <AvatarPicker
                   child={child}
                   index={index}
@@ -299,6 +298,38 @@ export function AvatarPicker({ child, index, onPick }: AvatarPickerProps) {
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
+
+type GradePickerProps = { id: string; value: string; onChange: (value: string) => void };
+
+/** Quick-pick class buttons (Playgroup to Grade 5). A grade typed before this picker existed still shows as picked. */
+export function GradePicker({ id, value, onChange }: GradePickerProps) {
+  return (
+    <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby={id}>
+      <span id={id} className="text-sm font-semibold">
+        Class <span className="font-normal text-muted">(optional)</span>
+      </span>
+      <div className="flex flex-wrap gap-1.5">
+        {[...GRADE_OPTIONS, ...(value && !GRADE_OPTIONS.includes(value) ? [value] : [])].map((g) => {
+          const picked = value === g;
+          return (
+            <button
+              key={g}
+              type="button"
+              role="radio"
+              aria-checked={picked}
+              onClick={() => onChange(picked ? "" : g)}
+              className={`min-h-10 rounded-full border px-3.5 text-sm font-semibold ${
+                picked ? "border-brand bg-brand text-on-brand" : "border-line bg-card text-ink"
+              }`}
+            >
+              {g}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

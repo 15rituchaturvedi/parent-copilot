@@ -10,6 +10,7 @@ import {
   GROUP_ORDER,
   groupItems,
   groupOf,
+  bagItems,
   nextUpItem,
   type BriefGroup,
 } from "@/lib/brief";
@@ -63,10 +64,13 @@ export default function BriefScreen({
   const toDo = brief.items.filter((i) => statusOf(i) === "open");
   const done = brief.items.filter((i) => statusOf(i) === "confirmed");
   const dismissed = brief.items.filter((i) => statusOf(i) === "dismissed");
+  // Tomorrow's bag: what the child must take, wear or hand in tomorrow. Shown first, and not repeated below.
+  const bag = bagItems(toDo, asOf);
+  const rest = toDo.filter((i) => !bag.includes(i));
   // The most urgent item gets its own card at the top, so it isn't repeated in the list below.
-  const nextUp = nextUpItem(toDo, asOf);
+  const nextUp = nextUpItem(rest, asOf);
   const groups = groupItems(
-    toDo.filter((i) => i !== nextUp),
+    rest.filter((i) => i !== nextUp),
     asOf,
   );
 
@@ -203,6 +207,14 @@ export default function BriefScreen({
               </section>
             ) : (
               <>
+                {bag.length > 0 && (
+                  <TomorrowsBag
+                    items={bag}
+                    childName={childName}
+                    onOpen={onOpenItem}
+                    onTick={(id) => onSetStatus(id, "confirmed")}
+                  />
+                )}
                 {nextUp && (
                   <NextUpCard
                     item={nextUp}
@@ -435,5 +447,47 @@ function NextUpCard({ item, asOf, onOpen, onDone, onCalendar }: NextUpProps) {
         )}
       </div>
     </div>
+  );
+}
+
+type BagProps = {
+  items: ActionItem[];
+  childName: string;
+  onOpen: (itemId: string) => void;
+  onTick: (itemId: string) => void;
+};
+
+/** A tick list for packing the bag tonight. Ticking an item marks it done. */
+function TomorrowsBag({ items, childName, onOpen, onTick }: BagProps) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border-2 border-soon bg-soon-soft p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card text-2xl" aria-hidden="true">
+          🎒
+        </span>
+        <div className="flex flex-col">
+          <span className="font-heading text-lg font-bold">Tomorrow&apos;s bag</span>
+          <span className="text-sm text-muted">Pack tonight for {childName}</span>
+        </div>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center gap-3 rounded-xl bg-card px-3 py-2">
+            <button
+              type="button"
+              onClick={() => onTick(item.id)}
+              aria-label={`Packed: ${item.title}`}
+              className="grid size-8 shrink-0 place-items-center rounded-lg border-2 border-soon text-soon"
+            />
+            <button type="button" onClick={() => onOpen(item.id)} className="flex min-w-0 flex-1 flex-col text-left">
+              <span className="font-semibold">
+                {CATEGORY_ICONS[item.category]} {item.title}
+              </span>
+              <span className="text-sm text-muted">{item.action}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

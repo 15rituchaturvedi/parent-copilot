@@ -59,7 +59,7 @@ describe("shared file helpers", () => {
 describe("pickSharedChat", () => {
   it("skips a .txt that isn't a chat and uses the zip that holds one", async () => {
     const { pickSharedChat } = await import("../src/lib/chatFile");
-    const { SAMPLE_CHAT } = await import("../src/data/sampleChat");
+    const { GRADE2B_CHAT: SAMPLE_CHAT } = await import("./fixtures/grade2b");
     const zip = zipSync({ "WhatsApp Chat with 2B.txt": strToU8(SAMPLE_CHAT) });
     const picked = await pickSharedChat([new File(["Shared from WhatsApp"], "note.txt"), new File([zip as BlobPart], "WhatsApp Chat with 2B.zip")]);
     expect(picked.ok && picked.file.name).toBe("WhatsApp Chat with 2B.zip");
