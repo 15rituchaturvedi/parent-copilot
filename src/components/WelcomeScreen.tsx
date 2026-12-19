@@ -9,6 +9,7 @@ import { getUrgency } from "@/lib/urgency";
 import type { ComingUpEntry } from "@/lib/brief";
 import { childColour, childEmoji } from "@/lib/avatars";
 import { HappyDoodle, StepDoodle } from "./Doodles";
+import HowToVideo from "./HowToVideo";
 import type { Profile } from "@/lib/types";
 
 /** Open items for one child, split the way the brief groups them, plus when the chat was added. */
@@ -183,6 +184,7 @@ function HowItWorksPanel() {
           </li>
         ))}
       </ol>
+      <HowToVideo />
     </Card>
   );
 }
