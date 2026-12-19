@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseWhatsAppChat } from "../src/lib/parseWhatsApp";
 import { findActionItems } from "../src/lib/mockAnalyze";
 import { getUrgency } from "../src/lib/urgency";
-import { SAMPLE_CHAT } from "../src/data/sampleChat";
+import { GRADE2B_CHAT as SAMPLE_CHAT } from "./fixtures/grade2b";
 
 const messages = parseWhatsAppChat(SAMPLE_CHAT);
 const items = findActionItems(messages);

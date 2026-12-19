@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIENCE_LINE } from "@/lib/grades";
 import { useState } from "react";
 import { buttonClasses, Button, Card, Label, Notice } from "./ui";
 import { InstallCard, useShareSetup } from "./ShareSetup";
@@ -24,6 +25,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
         <p className="text-muted">
           There are no saved notifications for {childName} yet. Add the class WhatsApp chat and we&apos;ll pick out what matters.
         </p>
+        <p className="text-sm font-semibold text-brand">🎒 {AUDIENCE_LINE}</p>
       </div>
 
       <div className="flex flex-col items-center gap-1 rounded-2xl bg-brand-soft px-4 py-6 text-center text-muted">

@@ -28,7 +28,7 @@ import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
-import { SAMPLE_CHAT, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
+import { sampleChat, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
 import type { Child, ChildBrief, ItemStatus, Profile } from "@/lib/types";
 
 type View =
@@ -336,7 +336,7 @@ export default function Page() {
         aiEnabled={aiEnabled}
         error={error}
         onFileChosen={(file) => handleFile(child.id, file)}
-        onTrySample={() => processChat(child.id, SAMPLE_CHAT, SAMPLE_CHAT_NAME, true)}
+        onTrySample={() => processChat(child.id, sampleChat(), SAMPLE_CHAT_NAME, true)}
       />
     );
   } else if (view.name === "detail" && child && brief) {
