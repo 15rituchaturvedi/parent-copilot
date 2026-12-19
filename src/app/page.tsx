@@ -28,6 +28,7 @@ import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
+import { DoodlePattern } from "@/components/Doodles";
 import { sampleChat, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
 import type { Child, ChildBrief, ItemStatus, Profile } from "@/lib/types";
 
@@ -362,6 +363,10 @@ export default function Page() {
         backLabel={view.name === "detail" ? "Back to notifications" : inChild || view.name === "editChild" || view.name === "editParent" ? "Back to overview" : undefined}
         onBack={() => (view.name === "detail" ? goTo({ name: "child", childId: view.childId }) : goTo({ name: "welcome" }))}
       />
+      {/* Very faint doodles behind the white cards: they show in the margins, and fill the wide sides on a laptop. */}
+      <div className="pointer-events-none fixed inset-0 -z-10 text-brand">
+        <DoodlePattern id="page-doodles" opacity={0.07} />
+      </div>
       <main className="mx-auto flex w-full max-w-md md:max-w-3xl lg:max-w-6xl flex-col gap-5 px-4 pt-5 pb-16">{content}</main>
     </>
   );

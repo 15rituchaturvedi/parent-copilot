@@ -1,6 +1,7 @@
 "use client";
 
 import { AUDIENCE_LINE } from "@/lib/grades";
+import { EmptyBagDoodle } from "./Doodles";
 import { useState } from "react";
 import { buttonClasses, Button, Card, Label, Notice } from "./ui";
 import { InstallCard, useShareSetup } from "./ShareSetup";
@@ -29,9 +30,7 @@ export default function UploadPanel({ childName, aiEnabled, error, onFileChosen,
       </div>
 
       <div className="flex flex-col items-center gap-1 rounded-2xl bg-brand-soft px-4 py-6 text-center text-muted">
-        <span className="text-4xl" aria-hidden="true">
-          🔔
-        </span>
+        <EmptyBagDoodle className="h-20 w-36 text-brand" />
         Nothing saved for {childName} yet
       </div>
 
