@@ -14,7 +14,7 @@ export default function AppHeader({ backLabel, onBack }: { backLabel?: string; o
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="font-heading text-title leading-tight font-bold">Bellara</span>
-            <span className="text-xs leading-snug opacity-90 md:text-sm">School news, minus the noise.</span>
+            <span className="text-xs leading-snug opacity-90 md:text-sm">Your little one&apos;s school news, minus the noise.</span>
           </span>
         </div>
         {backLabel && onBack && (
