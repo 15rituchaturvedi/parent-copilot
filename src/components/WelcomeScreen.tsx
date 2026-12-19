@@ -8,6 +8,7 @@ import { URGENCY_STYLES, capitalise, dueLabel, firstName } from "@/lib/labels";
 import { getUrgency } from "@/lib/urgency";
 import type { ComingUpEntry } from "@/lib/brief";
 import { childColour, childEmoji } from "@/lib/avatars";
+import { HappyDoodle, StepDoodle } from "./Doodles";
 import type { Profile } from "@/lib/types";
 
 /** Open items for one child, split the way the brief groups them, plus when the chat was added. */
@@ -103,7 +104,7 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
               </span>
               <span className="pointer-events-none flex min-w-0 flex-col gap-1">
                 <span className="truncate font-heading text-title font-bold">{name}</span>
-                {child.grade && <span className="truncate text-sm text-muted">🎓 {/^grade/i.test(child.grade) ? child.grade : `Grade: ${child.grade}`}</span>}
+                {child.grade && <span className="truncate text-sm text-muted">🎓 {child.grade}</span>}
                 {child.school && <span className="text-sm text-muted">🏫 {child.school}</span>}
                 <span className={`text-sm font-semibold ${counts.colour}`}>{counts.text}</span>
                 {chat && <span className="text-sm text-muted">{chat}</span>}
@@ -160,9 +161,9 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
 /** Before any chat is added: three steps, so a new parent knows to tap a child's card. */
 function HowItWorksPanel() {
   const steps = [
-    { title: "Export your class chat", text: "In WhatsApp, open the class group, then ⋮ › More › Export chat › Without media." },
-    { title: "Tap your child's card", text: "Then upload the chat file. On Android you can also share it straight to Bellara from WhatsApp." },
-    { title: "Get your to-do list", text: "Deadlines, events and things to bring, each with the message it came from." },
+    { doodle: "plane" as const, title: "Export your class chat", text: "In WhatsApp, open the class group, then ⋮ › More › Export chat › Without media." },
+    { doodle: "backpack" as const, title: "Tap your child's card", text: "Then upload the chat file. On Android you can also share it straight to Bellara from WhatsApp." },
+    { doodle: "star" as const, title: "Get your to-do list", text: "Deadlines, events and things to bring, each with the message it came from." },
   ];
   return (
     <Card as="section" className="flex flex-col gap-4">
@@ -170,11 +171,13 @@ function HowItWorksPanel() {
       <ol className="flex flex-col gap-4">
         {steps.map((step, i) => (
           <li key={step.title} className="grid grid-cols-[36px_1fr] gap-3">
-            <span className="grid size-9 place-items-center rounded-full bg-brand-soft font-heading font-bold text-brand" aria-hidden="true">
-              {i + 1}
+            <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-brand" aria-hidden="true">
+              <StepDoodle which={step.doodle} />
             </span>
             <span className="flex flex-col gap-0.5">
-              <span className="font-semibold">{step.title}</span>
+              <span className="font-semibold">
+                {i + 1}. {step.title}
+              </span>
               <span className="text-sm text-muted">{step.text}</span>
             </span>
           </li>
@@ -212,7 +215,10 @@ function ComingUpPanel({ profile, soon, next, today, onOpenItem, onAddChat }: Co
         </>
       ) : (
         <>
-          <p className="font-semibold text-done">✓ All caught up. Nothing coming up.</p>
+          <div className="flex items-center gap-3">
+            <HappyDoodle className="h-10 w-16 shrink-0 text-soon" />
+            <p className="font-semibold text-done">All caught up. Nothing coming up.</p>
+          </div>
           <p className="text-sm text-muted">Class chats move fast. Add a fresh export every few days so you don&apos;t miss anything new.</p>
           <Button variant="secondary" onClick={onAddChat}>
             ➕ Add a new chat
