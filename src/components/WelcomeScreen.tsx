@@ -64,12 +64,12 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <h1 className="text-display">Welcome {firstName(profile.parentName)} 👋</h1>
+          <h1 className="text-display">{profile.parentName.trim() ? `Welcome ${firstName(profile.parentName)}` : "Welcome"} 👋</h1>
           <button
             type="button"
             onClick={onEditParent}
-            aria-label="Edit your name"
-            title="Edit your name"
+            aria-label={profile.parentName.trim() ? "Edit your name" : "Add your name"}
+            title={profile.parentName.trim() ? "Edit your name" : "Add your name"}
             className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-lg"
           >
             ✏️
