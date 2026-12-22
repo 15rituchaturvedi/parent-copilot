@@ -12,6 +12,9 @@ import type { ChatMessage } from "./types";
   above it (people press Enter inside a message).
 
   Dates are read as DD/MM/YYYY, which is what this project's chats use.
+  Phones set to US English write MM/DD/YY instead (12/22/26). If any line in
+  the file has a second number above 12 and none has a first number above 12,
+  the whole file is read month-first.
 */
 
 // Android: "23/11/2026, 09:15 - rest"   (also "23/11/26, 9:15 am - rest")
@@ -47,9 +50,23 @@ function toDate(day: string, month: string, year: string, hour: string, minute: 
   return new Date(fullYear, Number(month) - 1, Number(day), h, Number(minute));
 }
 
+/** True when the file's dates are written month-first (12/22/26). */
+export function isMonthFirst(lines: string[]): boolean {
+  let firstOver12 = false;
+  let secondOver12 = false;
+  for (const line of lines) {
+    const match = IPHONE_LINE.exec(line) ?? ANDROID_LINE.exec(line);
+    if (!match) continue;
+    if (Number(match[1]) > 12) firstOver12 = true;
+    if (Number(match[2]) > 12) secondOver12 = true;
+  }
+  return secondOver12 && !firstOver12;
+}
+
 export function parseWhatsAppChat(rawText: string): ChatMessage[] {
   const lines = cleanInvisibleCharacters(rawText).split("\n");
   const messages: ChatMessage[] = [];
+  const monthFirst = isMonthFirst(lines);
 
   for (const line of lines) {
     const match = IPHONE_LINE.exec(line) ?? ANDROID_LINE.exec(line);
@@ -61,7 +78,8 @@ export function parseWhatsAppChat(rawText: string): ChatMessage[] {
       continue;
     }
 
-    const [, day, month, year, hour, minute, amPm, rest] = match;
+    const [, first, second, year, hour, minute, amPm, rest] = match;
+    const [day, month] = monthFirst ? [second, first] : [first, second];
 
     // "Name: text". System lines ("Ms. Rao created group ...") have no "Name: ".
     const colon = rest.indexOf(": ");
