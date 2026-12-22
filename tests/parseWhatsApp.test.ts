@@ -50,3 +50,30 @@ describe("sample export files", () => {
     expect(iphone).toEqual(android);
   });
 });
+
+describe("month-first dates (phones set to US English)", () => {
+  it("reads 12/22/26 as 22 December 2026", () => {
+    const chat = [
+      "12/20/26, 9:00 AM - Ms. Rao: Good morning",
+      "12/22/26, 1:40 PM - Ritu: Pay the Airtel bill by December 28.",
+    ].join("\n");
+    const [a, b] = parseWhatsAppChat(chat);
+    expect(a.sentAt.getMonth()).toBe(11);
+    expect(a.sentAt.getDate()).toBe(20);
+    expect(b.sentAt.getFullYear()).toBe(2026);
+    expect(b.sentAt.getDate()).toBe(22);
+    expect(b.sentAt.getHours()).toBe(13);
+  });
+
+  it("keeps day-first when the file shows a day above 12 first", () => {
+    const [m] = parseWhatsAppChat("22/12/2026, 13:40 - Ritu: hello");
+    expect(m.sentAt.getMonth()).toBe(11);
+    expect(m.sentAt.getDate()).toBe(22);
+  });
+
+  it("stays day-first when every date could be either", () => {
+    const [m] = parseWhatsAppChat("05/12/2026, 10:00 - Ritu: hello");
+    expect(m.sentAt.getMonth()).toBe(11);
+    expect(m.sentAt.getDate()).toBe(5);
+  });
+});
