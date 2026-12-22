@@ -26,6 +26,8 @@ Leave out greetings, thank-yous, chit-chat, jokes, and questions that nobody ans
 Rules:
 - Dates in this chat are written day first (DD/MM/YYYY).
 - Work out real dates. "Tomorrow" or "on Thursday" means relative to the day that message was sent.
+- If a message gives a day and month but no year (for example "5th January"), use the year that makes
+  it the next such date after the message was sent. Never use a year from your own knowledge.
 - If a later message changes an earlier one (for example the day moves), return ONE item with the
   new date, and put the old day or date in "changedFrom" (for example "Thursday" or "5 Dec").
 - "isDueDate" is true when the parent must do something BY the date (pay, submit, return),
@@ -70,7 +72,7 @@ export function chatAsText(messages: MessageForAI[]): string {
  * Checks the AI's answer and turns it into ActionItems.
  * Anything malformed is dropped instead of breaking the app.
  */
-export function cleanAiItems(answer: unknown, knownIds: Set<number>): ActionItem[] {
+export function cleanAiItems(answer: unknown, knownIds: Set<number>, sentOn?: Map<number, string>): ActionItem[] {
   const list = (answer as { items?: unknown })?.items;
   if (!Array.isArray(list)) return [];
 
@@ -85,7 +87,9 @@ export function cleanAiItems(answer: unknown, knownIds: Set<number>): ActionItem
     if (ids.length === 0 || !title || !action) continue; // every item must point to a real message
 
     const category = CATEGORIES.includes(r.category as Category) ? (r.category as Category) : "reminder";
-    const date = typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    const rawDate = typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : null;
+    const sent = sentOn?.get(ids[0]); // the most recent source message
+    const date = rawDate && sent ? fixYear(rawDate, sent) : rawDate;
     const changedFrom = typeof r.changedFrom === "string" && r.changedFrom.trim() ? r.changedFrom.trim() : null;
 
     items.push({
@@ -100,4 +104,30 @@ export function cleanAiItems(answer: unknown, knownIds: Set<number>): ActionItem
     });
   }
   return items;
+}
+
+/**
+ * A tester saw a wrong year on an item whose message gave only a day and month.
+ * School dates are close to the message that mentions them, so if the AI's date is
+ * more than 60 days before, or about a year after, the day the message was sent,
+ * the same day and month in the year before or after is used instead.
+ * isoDate and sentOn are "YYYY-MM-DD".
+ */
+export function fixYear(isoDate: string, sentOn: string): string {
+  const day = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86_400_000;
+  const sent = day(sentOn);
+  const fits = (iso: string) => day(iso) - sent >= -60 && day(iso) - sent <= 305;
+  if (fits(isoDate)) return isoDate;
+  const year = +isoDate.slice(0, 4);
+  for (const y of [year - 1, year + 1, +sentOn.slice(0, 4), +sentOn.slice(0, 4) + 1]) {
+    const candidate = `${y}${isoDate.slice(4)}`;
+    if (fits(candidate)) return candidate;
+  }
+  return isoDate;
+}
+
+/** "Sun 22/11/2026 18:05" -> "2026-11-22" (the time format messagesForAI sends). */
+export function sentDay(time: string): string | null {
+  const m = time.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 }
