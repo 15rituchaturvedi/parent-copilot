@@ -108,6 +108,8 @@ export default function Page() {
       setPendingShare(null);
       return goTo({ name: "shared", ...pendingShare });
     }
+    // First visit: straight to the child's upload screen, so the parent sees value before anything else.
+    if (!profile && next.children[0]) return openChild(next.children[0].id);
     goTo({ name: "welcome" });
   }
 

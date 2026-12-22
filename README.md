@@ -27,11 +27,11 @@ npm run build      # production build
 ## How it works
 
 ```
-first visit:  Create Parent Profile  ->  Welcome
+first visit:  Let's get started (child's name)  ->  that child's upload screen
 after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <->  detail
 ```
 
-1. **Profile** (`ProfileScreen`): parent name plus one or more children (name, grade, school).
+1. **Get started** (`ProfileScreen`): only the child's name and, optionally, the class. The parent's name, more children, school and avatar are added later from the overview.
 2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
 3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .zip or .txt file is read in the browser; from a zip, only the chat .txt is unpacked.
 4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.

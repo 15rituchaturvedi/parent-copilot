@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, Label, Notice } from "./ui";
+import { Button, Card, Notice } from "./ui";
 import { AVATARS, COLOURS, childColour, childEmoji } from "@/lib/avatars";
 import type { Child, Profile } from "@/lib/types";
 import { AUDIENCE_LINE, GRADE_OPTIONS } from "@/lib/grades";
@@ -18,165 +18,60 @@ export const emptyChild = (): Child => ({
   school: "",
 });
 
-/** Registration: the parent's name and one or more children. */
+/**
+ * First visit: only the child's name (and class, if the parent wants), then straight to the upload screen.
+ * The parent's name, more children, school and avatar can all be added later from the overview.
+ */
 export default function ProfileScreen({ initial, onSave }: Props) {
-  const [parentName, setParentName] = useState(initial?.parentName ?? "");
-  const [children, setChildren] = useState<Child[]>(() =>
-    initial?.children.length ? initial.children : [emptyChild()],
-  );
+  const [child, setChild] = useState<Child>(() => initial?.children[0] ?? emptyChild());
   const [error, setError] = useState<string | null>(null);
-
-  function updateChild(
-    index: number,
-    field: Exclude<keyof Child, "id">,
-    value: string,
-  ) {
-    setError(null);
-    setChildren((list) =>
-      list.map((c, i) => (i === index ? { ...c, [field]: value } : c)),
-    );
-  }
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    const cleaned = children
-      .map((c) => ({
-        ...c,
-        name: c.name.trim(),
-        grade: c.grade.trim(),
-        school: c.school.trim(),
-      }))
-      .filter((c) => c.name);
-    if (!parentName.trim()) return setError("Please enter your name.");
-    if (cleaned.length === 0)
-      return setError("Please add at least one child's name.");
-    onSave({ parentName: parentName.trim(), children: cleaned });
+    const name = child.name.trim();
+    if (!name) return setError("Please enter your child's name.");
+    onSave({
+      parentName: initial?.parentName ?? "",
+      children: [{ ...child, name, grade: child.grade.trim(), school: child.school.trim() }],
+    });
   }
 
   return (
-    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-3xl md:gap-4">
+    <Card className="flex flex-col gap-5 md:mx-auto md:w-full md:max-w-xl md:gap-4">
       <div className="flex flex-col gap-2 md:gap-1">
-        <h1 className="text-display">
-          {initial ? "Edit profile" : "Create Parent Profile"}
-        </h1>
+        <h1 className="text-display">Let&apos;s get started</h1>
         <p className="text-muted">
-          Add your details and each child&apos;s school info so we can
-          personalise your daily brief.
+          Tell us whose class chat this is. Next, you&apos;ll add the chat and see what matters.
         </p>
         <p className="text-sm font-semibold text-brand">🎒 {AUDIENCE_LINE}</p>
-        <p className="text-sm text-muted">
-          Fields marked <span className="text-urgent">*</span> are required.
-        </p>
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-5 md:gap-4"
-        noValidate
-      >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-5 md:gap-4" noValidate>
         <Field
-          id="parent-name"
-          label="Parent Name"
+          id="child-name"
+          label="Child's name"
           required
-          value={parentName}
-          placeholder="Enter your name"
+          value={child.name}
+          placeholder="Enter your child's name"
           onChange={(v) => {
-            setParentName(v);
+            setChild((c) => ({ ...c, name: v }));
             setError(null);
           }}
         />
-
-        <div className="flex flex-col gap-3">
-          <Label className="text-brand">Children</Label>
-          <div
-            className={`grid gap-3 ${children.length > 1 ? "md:grid-cols-2" : ""}`}
-          >
-            {children.map((child, index) => (
-              <Card
-                key={child.id}
-                padding="md"
-                as="div"
-                className="flex flex-col gap-4 md:gap-3"
-              >
-                {/* With one child there is nothing to tell apart or remove, so the "Child 1" header is skipped. */}
-                {children.length > 1 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 font-semibold">
-                      <span className="grid size-8 place-items-center rounded-full bg-brand-soft text-sm text-brand">
-                        {index + 1}
-                      </span>
-                      {child.name.trim() || `Child ${index + 1}`}
-                    </div>
-                    {children.length > 1 && (
-                      <Button
-                        variant="link"
-                        className="text-sm"
-                        onClick={() =>
-                          setChildren((list) =>
-                            list.filter((_, i) => i !== index),
-                          )
-                        }
-                      >
-                        Remove
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {/* With one child on a wider screen, Name, Grade and School sit side by side, so the form fits without scrolling. */}
-                <div
-                  className={`grid gap-4 md:gap-3 ${children.length > 1 ? "" : "md:grid-cols-2"}`}
-                >
-                  <Field
-                    id={`${child.id}-name`}
-                    label="Child Name"
-                    required
-                    value={child.name}
-                    placeholder="Enter your child's name"
-                    onChange={(v) => updateChild(index, "name", v)}
-                  />
-                  <Field
-                    id={`${child.id}-school`}
-                    label="School"
-                    optional
-                    value={child.school}
-                    placeholder="School name"
-                    onChange={(v) => updateChild(index, "school", v)}
-                  />
-                </div>
-                <GradePicker
-                  id={`${child.id}-grade`}
-                  value={child.grade}
-                  onChange={(v) => updateChild(index, "grade", v)}
-                />
-                <AvatarPicker
-                  child={child}
-                  index={index}
-                  onPick={(field, value) => updateChild(index, field, value)}
-                />
-              </Card>
-            ))}
-          </div>
-        </div>
+        <GradePicker
+          id="child-grade"
+          value={child.grade}
+          onChange={(v) => setChild((c) => ({ ...c, grade: v }))}
+        />
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        {/* Side by side on wider screens; stacked on a phone. */}
-        <div className="flex flex-col gap-3 md:flex-row">
-          <Button
-            variant="soft"
-            size="lg"
-            className="w-full md:flex-1"
-            onClick={() => setChildren((list) => [...list, emptyChild()])}
-          >
-            + Add a child
-          </Button>
-          <Button type="submit" size="lg" className="w-full md:flex-1">
-            Save profile
-          </Button>
-        </div>
+        <Button type="submit" size="lg" className="w-full">
+          Continue
+        </Button>
         <p className="text-center text-caption text-muted">
-          Saved on this device only. Clearing your browser data (history, cache
-          or cookies) will remove it.
+          You can add your name, more children and an avatar later. Saved on this device only:
+          clearing your browser data (history, cache or cookies) will remove it.
         </p>
       </form>
     </Card>

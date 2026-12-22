@@ -92,7 +92,7 @@ export default function BriefScreen({
       <div className="flex flex-col gap-1">
         <Label className="text-brand">{childName} · Notifications</Label>
         <h1 className="text-title">
-          {greeting}, {parentName} 👋
+          {parentName ? `${greeting}, ${parentName}` : greeting} 👋
         </h1>
         <p className="text-muted">
           {toDo.length > 0
