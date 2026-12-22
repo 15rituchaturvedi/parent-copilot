@@ -1,4 +1,4 @@
-import { chatAsText, cleanAiItems, type MessageForAI } from "@/lib/aiPrompt";
+import { chatAsText, cleanAiItems, sentDay, type MessageForAI } from "@/lib/aiPrompt";
 import { AiError, askAi, chosenProvider } from "@/lib/aiProviders";
 
 /*
@@ -39,7 +39,12 @@ export async function POST(request: Request) {
 
   try {
     const answer = await askAi(provider, chatText);
-    const items = cleanAiItems(answer, new Set(messages.map((m) => m.id)));
+    const sentOn = new Map<number, string>();
+    for (const m of messages) {
+      const d = typeof m.time === "string" ? sentDay(m.time) : null;
+      if (d) sentOn.set(m.id, d);
+    }
+    const items = cleanAiItems(answer, new Set(messages.map((m) => m.id)), sentOn);
     return Response.json({ mode: "ai", items });
   } catch (error) {
     const reason = error instanceof AiError ? error.reason : "other";

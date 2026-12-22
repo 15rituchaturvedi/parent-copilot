@@ -30,6 +30,11 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
+/** A date with no year that is more than 60 days before the message ("5 Jan" sent in December) is next year's. */
+function nextYearIfLongPast(date: Date, sentAt: Date): Date {
+  return daysBetween(date, startOfDay(sentAt)) > 60 ? new Date(date.getFullYear() + 1, date.getMonth(), date.getDate()) : date;
+}
+
 /**
  * Finds the first date mentioned in a message, relative to when it was sent.
  * Understands: today, tomorrow, weekday names ("Friday" = the next Friday),
@@ -44,17 +49,17 @@ export function findDateInText(text: string, sentAt: Date): Date | null {
   // A written date such as 27/11 or 27/11/2026 (day first).
   const numeric = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t);
   if (numeric) {
-    const year = numeric[3] ? Number(numeric[3]) % 100 + 2000 : sentAt.getFullYear();
-    return new Date(year, Number(numeric[2]) - 1, Number(numeric[1]));
+    if (numeric[3]) return new Date(Number(numeric[3]) % 100 + 2000, Number(numeric[2]) - 1, Number(numeric[1]));
+    return nextYearIfLongPast(new Date(sentAt.getFullYear(), Number(numeric[2]) - 1, Number(numeric[1])), sentAt);
   }
 
   // "5th December" or "5 Dec"
   const dayMonth = /\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.exec(t);
-  if (dayMonth) return new Date(sentAt.getFullYear(), MONTHS.indexOf(dayMonth[2]), Number(dayMonth[1]));
+  if (dayMonth) return nextYearIfLongPast(new Date(sentAt.getFullYear(), MONTHS.indexOf(dayMonth[2]), Number(dayMonth[1])), sentAt);
 
   // "December 5"
   const monthDay = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/.exec(t);
-  if (monthDay) return new Date(sentAt.getFullYear(), MONTHS.indexOf(monthDay[1]), Number(monthDay[2]));
+  if (monthDay) return nextYearIfLongPast(new Date(sentAt.getFullYear(), MONTHS.indexOf(monthDay[1]), Number(monthDay[2])), sentAt);
 
   // A weekday name means the next one after the message was sent.
   // If several are named ("Tuesday, not Thursday"), the first one wins.
