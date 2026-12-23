@@ -35,11 +35,11 @@ after that:   Welcome  ->  child (upload or brief)  ->  processing  ->  brief  <
 2. **Welcome** (`WelcomeScreen`): one card per child. Everything after this is about one child.
 3. **Upload** (`UploadPanel`): shown for a child with no saved chat. The .zip or .txt file is read in the browser; from a zip, only the chat .txt is unpacked.
 4. **Read messages** (`parseWhatsApp.ts`): Android and iPhone formats, multi-line messages, DD/MM dates.
-5. **Find what matters** (`analyze.ts`): only the last 30 days of the chat are used (`RECENT_DAYS`), counted back from its last message. The phone sends those messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
+5. **Find what matters** (`analyze.ts`): only the last 30 days of the chat are used (`RECENT_DAYS`), counted back from today (from its last message for the built-in sample). The phone sends those messages to `/api/analyze`, which asks the AI. If AI is off or fails, the keyword demo in `mockAnalyze.ts` is used. Either way, corrections update earlier items.
 6. **Brief** (`BriefScreen`): grouped as Needs action, Upcoming, Remember and FYI (`lib/brief.ts`).
 7. **Detail** (`DetailScreen`): the item, Confirm/Dismiss, every source message and the chat around it.
 
-The profile, each child's brief and Confirm/Dismiss choices are saved in the browser's localStorage (`lib/storage.ts`). Nothing leaves the phone; clearing the browser's site data resets the app.
+The profile, each child's brief and Confirm/Dismiss choices are saved in the browser's localStorage (`lib/storage.ts`). Results are saved on this device. When you analyse a chat, messages from the last 30 days, including sender names, are sent to an AI service. Clearing the browser's site data resets the app.
 
 ## Styling
 
@@ -88,8 +88,12 @@ ANTHROPIC_API_KEY=sk-ant-...
 AI_MODEL=claude-haiku-5-5
 ```
 
+Each visitor can run 10 AI analyses an hour (`src/lib/rateLimit.ts`), so nobody can use up the credit by calling `/api/analyze` directly.
+
 With no key, the app works as before with the keyword demo. If the AI call fails (credits used up, wrong key, service busy), the brief says why and shows demo results.
 
 ## Not in this version
 
-Logins, a database, calendar sync, WhatsApp integration, .zip, photo, PDF or audio files, syncing between devices, and dark mode.
+Logins, a database, two-way calendar sync (Bellara makes a calendar file you add once; later changes are not synced), direct WhatsApp integration, photo, PDF or audio files, syncing between devices, and dark mode.
+
+What this version does have: .zip and .txt chat exports, sharing straight from WhatsApp on Android, Add to calendar (.ics file with a reminder), a weekly Sunday reminder, and several WhatsApp groups per child.

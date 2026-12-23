@@ -1,4 +1,5 @@
-import type { ChildBrief } from "./types";
+import type { ActionItem, ChatMessage, ChildBrief, ItemStatus } from "./types";
+import { isCancellation } from "./urgency";
 
 /*
   A child can be in more than one WhatsApp group (class group, sports, transport...).
@@ -58,7 +59,9 @@ export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief): Ch
     .map((m) => ({ ...m, group: m.group ?? firstOld }))
     .filter((m) => keptNames.has(m.group));
   const keptIds = new Set(keptItems.map((i) => i.id));
-  const keptStatuses = Object.fromEntries(Object.entries(existing?.statuses ?? {}).filter(([id]) => keptIds.has(id)));
+  const keptStatuses: Record<string, ItemStatus> = Object.fromEntries(
+    Object.entries(existing?.statuses ?? {}).filter(([id]) => keptIds.has(id)),
+  );
 
   // New messages start well after the highest id already kept, so "messages around it"
   // on the detail screen never mixes two groups.
@@ -71,6 +74,17 @@ export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief): Ch
     sourceMessageIds: i.sourceMessageIds.map((id) => id + offset),
   }));
 
+  // The same group uploaded again: carry over Done / Not relevant from its old items.
+  const carried = existing
+    ? carryStatuses(
+        (existing.items ?? []).filter((i) => (i.group ?? firstOld) === name),
+        (existing.messages ?? []).filter((m) => (m.group ?? firstOld) === name),
+        existing.statuses ?? {},
+        newItems,
+        newMessages,
+      )
+    : {};
+
   const groups = [...oldGroups, newGroup];
   return {
     fileName: incoming.fileName,
@@ -80,8 +94,54 @@ export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief): Ch
     peopleCount: groups.reduce((n, g) => n + g.peopleCount, 0),
     items: [...keptItems, ...newItems],
     analysis: incoming.analysis,
-    statuses: keptStatuses,
+    statuses: { ...keptStatuses, ...carried },
     messages: [...keptMessages, ...newMessages],
     groups,
   };
+}
+
+/** A message's fingerprint: who sent it, when, and what it said. Ids change between uploads; these don't. */
+function messageKey(m: ChatMessage): string {
+  return `${m.sender}|${new Date(m.sentAt).getTime()}|${m.text}`;
+}
+
+/**
+  Matches each new item to an old item of the same group, so a re-upload keeps the
+  parent's Done / Not relevant marks. Items match when they share a source message
+  (same sender, time and text), never by id or title, because the AI rewords and
+  renumbers them. If one message produced several items, category and date pick the
+  right one. A mark is dropped (the item reopens) only when the item has a new source
+  message and its date changed or it became a cancellation.
+*/
+export function carryStatuses(
+  oldItems: ActionItem[],
+  oldMessages: ChatMessage[],
+  oldStatuses: Record<string, ItemStatus>,
+  newItems: ActionItem[],
+  newMessages: ChatMessage[],
+): Record<string, ItemStatus> {
+  const oldKeyById = new Map(oldMessages.map((m) => [m.id, messageKey(m)]));
+  const newKeyById = new Map(newMessages.map((m) => [m.id, messageKey(m)]));
+  const keysOf = (item: ActionItem, byId: Map<number, string>) =>
+    new Set(item.sourceMessageIds.map((id) => byId.get(id)).filter((k): k is string => !!k));
+
+  const marked = oldItems.filter((i) => oldStatuses[i.id] && oldStatuses[i.id] !== "open").map((i) => ({ item: i, keys: keysOf(i, oldKeyById) }));
+  const used = new Set<string>();
+  const result: Record<string, ItemStatus> = {};
+
+  for (const item of newItems) {
+    const keys = keysOf(item, newKeyById);
+    const candidates = marked.filter((o) => !used.has(o.item.id) && [...o.keys].some((k) => keys.has(k)));
+    if (candidates.length === 0) continue;
+    const score = (o: (typeof marked)[number]) =>
+      (o.item.category === item.category ? 2 : 0) + (o.item.date === item.date ? 1 : 0);
+    const best = candidates.reduce((a, b) => (score(b) > score(a) ? b : a));
+    used.add(best.item.id);
+
+    const hasNewSource = [...keys].some((k) => !best.keys.has(k));
+    const changed = best.item.date !== item.date || (isCancellation(item) && !isCancellation(best.item));
+    if (hasNewSource && changed) continue; // news since the parent marked it: show it again
+    result[item.id] = oldStatuses[best.item.id];
+  }
+  return result;
 }

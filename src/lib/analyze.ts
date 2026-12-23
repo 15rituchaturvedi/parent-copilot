@@ -24,6 +24,7 @@ const PROBLEMS: Record<string, string> = {
   key: "AI analysis isn't set up correctly (the API key was refused).",
   busy: "The AI service is busy right now. Try again in a few minutes.",
   setup: "AI analysis isn't fully set up yet.",
+  limit: "You've analysed a lot of chats in the last hour. Try again in an hour.",
   other: "AI analysis didn't work for this chat.",
 };
 

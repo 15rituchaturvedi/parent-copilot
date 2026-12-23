@@ -56,4 +56,47 @@ describe("mergeChat", () => {
     expect(b.statuses["item-1"]).toBe("dismissed");
     expect(b.items[0].group).toBe("LKG Sunflowers");
   });
+
+  it("keeps Done and Not relevant when the same file is uploaded twice", () => {
+    const file = "WhatsApp Chat with LKG Sunflowers.txt";
+    const upload = (): ChildBrief => ({
+      ...brief(file, "Fruit Day"),
+      items: [
+        { id: "item-1", title: "Fruit Day", category: "event", date: "2026-12-24", isDueDate: false, action: "Send fruit", changedFrom: null, sourceMessageIds: [2] },
+        { id: "item-2", title: "Pay trip fee", category: "payment", date: "2026-12-26", isDueDate: true, action: "Pay", changedFrom: null, sourceMessageIds: [2] },
+        { id: "item-3", title: "Library books", category: "bring", date: "2026-12-28", isDueDate: false, action: "Return", changedFrom: null, sourceMessageIds: [3] },
+      ],
+    });
+    const a = mergeChat(null, upload());
+    const marked = { ...a, statuses: { [a.items[0].id]: "confirmed" as const, [a.items[1].id]: "dismissed" as const } };
+    // The AI renames and renumbers items on the second run; only the messages stay the same.
+    const second = upload();
+    second.items = [
+      { ...second.items[1], id: "item-7", title: "Trip fee due" },
+      { ...second.items[0], id: "item-9", title: "Fruit Day (bring a fruit)" },
+      { ...second.items[2], id: "item-8" },
+    ];
+    const b = mergeChat(marked, second);
+    const status = (title: string) => b.statuses[b.items.find((i) => i.title === title)!.id];
+    expect(status("Fruit Day (bring a fruit)")).toBe("confirmed");
+    expect(status("Trip fee due")).toBe("dismissed");
+    expect(status("Library books")).toBeUndefined();
+  });
+
+  it("reopens an item when a new message changes its date", () => {
+    const file = "WhatsApp Chat with LKG Sunflowers.txt";
+    const a = mergeChat(null, brief(file, "Fruit Day"));
+    const done = { ...a, statuses: { [a.items[0].id]: "confirmed" as const } };
+    const later = brief(file, "Fruit Day");
+    later.messages = [msg(1), msg(2), msg(3), { ...msg(4), text: "Fruit Day moved to Monday" }];
+    later.items = [{ ...later.items[0], id: "item-4", date: "2026-12-28", changedFrom: "2026-12-24", sourceMessageIds: [2, 4] }];
+    const b = mergeChat(done, later);
+    expect(b.statuses[b.items[0].id]).toBeUndefined();
+
+    // Same new message but no change to the date: the tick stays.
+    const same = brief(file, "Fruit Day");
+    same.messages = later.messages;
+    same.items = [{ ...same.items[0], id: "item-5", sourceMessageIds: [2, 4] }];
+    expect(mergeChat(done, same).statuses).toEqual({ [`LKG Sunflowers::item-5`]: "confirmed" });
+  });
 });

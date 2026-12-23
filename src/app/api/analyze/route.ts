@@ -1,5 +1,6 @@
 import { chatAsText, cleanAiItems, sentDay, type MessageForAI } from "@/lib/aiPrompt";
 import { AiError, askAi, chosenProvider } from "@/lib/aiProviders";
+import { allowVisit, visitorId } from "@/lib/rateLimit";
 
 /*
   The AI step runs here, on the server, so the API key never reaches the phone.
@@ -8,6 +9,7 @@ import { AiError, askAi, chosenProvider } from "@/lib/aiProviders";
   POST /api/analyze   -> { mode: "ai", items } on success
                          { mode: "off" }        when no AI is set up
                          { mode: "error", reason, message } when the AI call failed
+                         (reason "limit": this visitor asked too often; see lib/rateLimit.ts)
   When it isn't "ai", the phone falls back to the keyword demo.
 */
 
@@ -36,6 +38,10 @@ export async function POST(request: Request) {
     return Response.json({ mode: "error", reason: "other", message: "This chat is too long." }, { status: 413 });
   }
   if (messages.length === 0) return Response.json({ mode: "ai", items: [] });
+
+  if (!allowVisit(visitorId(request))) {
+    return Response.json({ mode: "error", reason: "limit" }, { status: 429 });
+  }
 
   try {
     const answer = await askAi(provider, chatText);
