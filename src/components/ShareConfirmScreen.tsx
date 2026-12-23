@@ -95,7 +95,7 @@ export default function ShareConfirmScreen({ file, error, kids: children, hasBri
         </div>
       )}
 
-      {picked && hasBrief(picked.id) && <Notice tone="warning">This replaces {capitalise(picked.name)}&apos;s current list.</Notice>}
+      {picked && hasBrief(picked.id) && <Notice tone="info">This adds to {capitalise(picked.name)}&apos;s list. If this group was added before, its old items are updated.</Notice>}
 
       <p className="text-sm text-muted">
         Nothing has been sent yet. When you tap Analyse, the chat text is sent to an AI service to find what matters. Results are saved on this

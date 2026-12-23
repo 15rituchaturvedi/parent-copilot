@@ -30,6 +30,8 @@ Rules:
   it the next such date after the message was sent. Never use a year from your own knowledge.
 - If a later message changes an earlier one (for example the day moves), return ONE item with the
   new date, and put the old day or date in "changedFrom" (for example "Thursday" or "5 Dec").
+- A cancellation or postponement ("Tomorrow's sports day is cancelled") is its own item, with the
+  date of the event it cancels and the word "cancelled" or "postponed" in the title.
 - "isDueDate" is true when the parent must do something BY the date (pay, submit, return),
   and false when something happens ON the date (an event, a holiday).
 - "action" is one short, plain sentence telling the parent what to do.
