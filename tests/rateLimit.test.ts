@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allowVisit, LIMIT, WINDOW_MS } from "../src/lib/rateLimit";
 
 describe("allowVisit", () => {
-  it("allows 10 analyses an hour per visitor, then refuses until the hour has passed", () => {
+  it("allows LIMIT (60) analyses an hour per visitor, then refuses until the hour has passed", () => {
     const store = new Map<string, number[]>();
     const start = 1_000_000;
     for (let i = 0; i < LIMIT; i++) expect(allowVisit("1.2.3.4", start + i, store)).toBe(true);
