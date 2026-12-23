@@ -107,11 +107,17 @@ function messageKey(m: ChatMessage): string {
 
 /**
   Matches each new item to an old item of the same group, so a re-upload keeps the
-  parent's Done / Not relevant marks. Items match when they share a source message
-  (same sender, time and text), never by id or title, because the AI rewords and
-  renumbers them. If one message produced several items, category and date pick the
-  right one. A mark is dropped (the item reopens) only when the item has a new source
-  message and its date changed or it became a cancellation.
+  parent's Done / Not relevant marks.
+
+  Every old item takes part, open ones too, so a tick can't jump to a neighbour.
+  A pair must share a source message (same sender, time and text) and have the
+  same category; ids and titles are ignored because the AI rewords and renumbers
+  them. When one message produced several items, a matching date ranks a pair
+  higher. If two pairs are equally good for the same item, the match is unclear
+  and the item is left open: a missed tick is better than a wrong one.
+
+  A mark is dropped (the item reopens) when the item has a new source message and
+  its date changed or it became a cancellation.
 */
 export function carryStatuses(
   oldItems: ActionItem[],
@@ -124,24 +130,52 @@ export function carryStatuses(
   const newKeyById = new Map(newMessages.map((m) => [m.id, messageKey(m)]));
   const keysOf = (item: ActionItem, byId: Map<number, string>) =>
     new Set(item.sourceMessageIds.map((id) => byId.get(id)).filter((k): k is string => !!k));
+  const oldKeys = new Map(oldItems.map((o) => [o.id, keysOf(o, oldKeyById)]));
+  const newKeys = new Map(newItems.map((n) => [n.id, keysOf(n, newKeyById)]));
 
-  const marked = oldItems.filter((i) => oldStatuses[i.id] && oldStatuses[i.id] !== "open").map((i) => ({ item: i, keys: keysOf(i, oldKeyById) }));
-  const used = new Set<string>();
+  // Every possible pair, before anything is copied.
+  type Pair = { n: ActionItem; o: ActionItem; score: number };
+  const pairs: Pair[] = [];
+  for (const n of newItems) {
+    const nk = newKeys.get(n.id)!;
+    for (const o of oldItems) {
+      if (o.category !== n.category) continue;
+      if (![...oldKeys.get(o.id)!].some((k) => nk.has(k))) continue;
+      pairs.push({ n, o, score: o.date === n.date ? 1 : 0 });
+    }
+  }
+
+  // Best pairs first. At each score, a pair counts only if it is the one free
+  // choice for both of its items; otherwise those items are left unmatched.
+  const usedNew = new Set<string>();
+  const usedOld = new Set<string>();
+  const matches: Pair[] = [];
+  for (const score of [1, 0]) {
+    const level = pairs.filter((p) => p.score === score && !usedNew.has(p.n.id) && !usedOld.has(p.o.id));
+    const countNew = new Map<string, number>();
+    const countOld = new Map<string, number>();
+    for (const p of level) {
+      countNew.set(p.n.id, (countNew.get(p.n.id) ?? 0) + 1);
+      countOld.set(p.o.id, (countOld.get(p.o.id) ?? 0) + 1);
+    }
+    for (const p of level) {
+      if (countNew.get(p.n.id) === 1 && countOld.get(p.o.id) === 1) matches.push(p);
+    }
+    // Items seen at this score are settled: matched, or unclear and left open.
+    for (const p of level) {
+      usedNew.add(p.n.id);
+      usedOld.add(p.o.id);
+    }
+  }
+
   const result: Record<string, ItemStatus> = {};
-
-  for (const item of newItems) {
-    const keys = keysOf(item, newKeyById);
-    const candidates = marked.filter((o) => !used.has(o.item.id) && [...o.keys].some((k) => keys.has(k)));
-    if (candidates.length === 0) continue;
-    const score = (o: (typeof marked)[number]) =>
-      (o.item.category === item.category ? 2 : 0) + (o.item.date === item.date ? 1 : 0);
-    const best = candidates.reduce((a, b) => (score(b) > score(a) ? b : a));
-    used.add(best.item.id);
-
-    const hasNewSource = [...keys].some((k) => !best.keys.has(k));
-    const changed = best.item.date !== item.date || (isCancellation(item) && !isCancellation(best.item));
+  for (const { n, o } of matches) {
+    const status = oldStatuses[o.id];
+    if (!status || status === "open") continue;
+    const hasNewSource = [...newKeys.get(n.id)!].some((k) => !oldKeys.get(o.id)!.has(k));
+    const changed = o.date !== n.date || (isCancellation(n) && !isCancellation(o));
     if (hasNewSource && changed) continue; // news since the parent marked it: show it again
-    result[item.id] = oldStatuses[best.item.id];
+    result[n.id] = status;
   }
   return result;
 }
