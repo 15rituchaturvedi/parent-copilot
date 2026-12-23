@@ -46,3 +46,39 @@ describe("weekly Sunday reminder", () => {
     expect(text).toContain("DTSTART:20261227T180000");
   });
 });
+
+import { findClockTime, reminderMinute } from "../src/lib/calendar";
+
+describe("last-minute calendar items", () => {
+  const tomorrow = { ...item, title: "Early closing", action: "School closes early tomorrow.", date: "2026-12-23" };
+
+  it("reminds at 7 am on the day when 6 pm the evening before has passed", () => {
+    const ics = makeCalendarFile(tomorrow, "Atharv", new Date(2026, 11, 22, 19, 20))!;
+    expect(ics).toContain("TRIGGER:PT7H");
+  });
+
+  it("still reminds at 6 pm the evening before when there's time", () => {
+    const ics = makeCalendarFile(tomorrow, "Atharv", new Date(2026, 11, 22, 10, 0))!;
+    expect(ics).toContain("TRIGGER:-PT6H");
+  });
+
+  it("puts a clock time from the teacher's message into the event", () => {
+    const ics = makeCalendarFile(tomorrow, "Atharv", new Date(2026, 11, 22, 19, 20), "School will close at 11:30 am tomorrow.")!;
+    expect(ics).toContain("DTSTART:20261223T113000");
+    expect(ics).toContain("SUMMARY:11:30 am · Early closing (Atharv)");
+    // 7 am is 4h30m before 11:30
+    expect(ics).toContain("TRIGGER:-PT4H30M");
+  });
+
+  it("reads clock times in common forms", () => {
+    expect(findClockTime("closes at 11:30 am")).toBe(690);
+    expect(findClockTime("pick up by 2 pm")).toBe(840);
+    expect(findClockTime("starts 9.15am")).toBe(555);
+    expect(findClockTime("at 14:30")).toBe(870);
+    expect(findClockTime("Class 2B")).toBeNull();
+  });
+
+  it("leaves out the alarm when every reminder time has passed", () => {
+    expect(reminderMinute("2026-12-23", null, new Date(2026, 11, 23, 9, 0))).toBeNull();
+  });
+});

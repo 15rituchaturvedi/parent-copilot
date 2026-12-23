@@ -21,6 +21,7 @@ import { RECENT_DAYS } from "@/lib/analyze";
 import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
 import { briefGroups } from "@/lib/groups";
 import { CATEGORY_ICONS, CATEGORY_LABELS, dueLabel } from "@/lib/labels";
+import { isUrgentCancellation } from "@/lib/urgency";
 import type { ActionItem, ChildBrief, ItemStatus } from "@/lib/types";
 
 type Props = {
@@ -68,9 +69,11 @@ export default function BriefScreen({
   const toDo = brief.items.filter((i) => statusOf(i) === "open");
   const done = brief.items.filter((i) => statusOf(i) === "confirmed");
   const dismissed = brief.items.filter((i) => statusOf(i) === "dismissed");
+  // Cancellations for the next 2 days: pinned above everything, so a last-minute change isn't missed.
+  const cancelled = toDo.filter((i) => isUrgentCancellation(i, asOf));
   // Tomorrow's bag: what the child must take, wear or hand in tomorrow. Shown first, and not repeated below.
-  const bag = bagItems(toDo, asOf);
-  const rest = toDo.filter((i) => !bag.includes(i));
+  const bag = bagItems(toDo, asOf).filter((i) => !cancelled.includes(i));
+  const rest = toDo.filter((i) => !bag.includes(i) && !cancelled.includes(i));
   // The most urgent item gets its own card at the top, so it isn't repeated in the list below.
   const nextUp = nextUpItem(rest, asOf);
   const groups = groupItems(
@@ -212,6 +215,9 @@ export default function BriefScreen({
               </section>
             ) : (
               <>
+                {cancelled.length > 0 && (
+                  <CancelledCard items={cancelled} asOf={asOf} onOpen={onOpenItem} />
+                )}
                 {bag.length > 0 && (
                   <TomorrowsBag
                     items={bag}
@@ -226,7 +232,9 @@ export default function BriefScreen({
                     asOf={asOf}
                     onOpen={() => onOpenItem(nextUp.id)}
                     onDone={() => onSetStatus(nextUp.id, "confirmed")}
-                    onCalendar={() => addToCalendar(nextUp, childName)}
+                    onCalendar={() =>
+                      addToCalendar(nextUp, childName, brief.messages.find((m) => m.id === nextUp.sourceMessageIds[0])?.text ?? "")
+                    }
                   />
                 )}
 
@@ -559,6 +567,44 @@ function SundayReminderCard() {
       >
         Remind me every Sunday
       </Button>
+    </section>
+  );
+}
+
+type CancelledProps = { items: ActionItem[]; asOf: Date; onOpen: (itemId: string) => void };
+
+/** Last-minute cancellations (today to the day after tomorrow), pinned at the very top. */
+function CancelledCard({ items, asOf, onOpen }: CancelledProps) {
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border-2 border-urgent bg-urgent-soft p-4">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card text-2xl" aria-hidden="true">
+          🚫
+        </span>
+        <div className="flex flex-col">
+          <span className="font-heading text-lg font-bold text-urgent">Cancelled or called off</span>
+          <span className="text-sm text-muted">Last-minute changes in the next 2 days</span>
+        </div>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(item.id)}
+              className="flex w-full items-center gap-3 rounded-xl bg-card px-3 py-2 text-left"
+            >
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold">{item.title}</span>
+                <span className="text-sm text-muted">
+                  <span className="font-semibold text-urgent">{dueLabel(item, asOf)}</span> · {item.action}
+                </span>
+              </span>
+              <span className="text-lg text-muted" aria-hidden="true">›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

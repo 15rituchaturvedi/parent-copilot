@@ -1,5 +1,5 @@
 import { daysBetween, fromIsoDate, toIsoDate } from "./dates";
-import { getUrgency, sortByUrgency } from "./urgency";
+import { getUrgency, isCancellation, sortByUrgency } from "./urgency";
 import type { ActionItem } from "./types";
 
 /*
@@ -80,6 +80,7 @@ export function bagItems(items: ActionItem[], asOf: Date): ActionItem[] {
   return items.filter(
     (i) =>
       i.date === iso &&
+      !isCancellation(i) && // "Sports practice cancelled" is nothing to pack
       (i.category === "bring" || i.category === "homework" || i.category === "form" || BAG_WORDS.test(i.action)),
   );
 }

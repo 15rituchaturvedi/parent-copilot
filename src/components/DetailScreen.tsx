@@ -77,10 +77,10 @@ export default function DetailScreen({ item, messages, status, asOf, childName, 
 
           {item.date && (
             <div className="flex flex-col gap-1">
-              <Button variant="secondary" onClick={() => addToCalendar(item, childName)}>
+              <Button variant="secondary" onClick={() => addToCalendar(item, childName, sources[0]?.text ?? "")}>
                 📅 Add to calendar
               </Button>
-              <p className="text-center text-caption text-muted">Your calendar will remind you at 6 pm the day before.</p>
+              <p className="text-center text-caption text-muted">Your calendar will remind you at 6 pm the day before, or at 7 am on the day if it&apos;s already past 6 pm.</p>
             </div>
           )}
         </Card>
