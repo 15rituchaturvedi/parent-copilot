@@ -99,4 +99,44 @@ describe("mergeChat", () => {
     same.items = [{ ...same.items[0], id: "item-5", sourceMessageIds: [2, 4] }];
     expect(mergeChat(done, same).statuses).toEqual({ [`LKG Sunflowers::item-5`]: "confirmed" });
   });
+
+  it("keeps a tick on the right item when one message made several items", () => {
+    const file = "WhatsApp Chat with LKG Sunflowers.txt";
+    const picnic = (): ChildBrief => ({
+      ...brief(file, "Drawing file"),
+      items: [
+        { id: "item-1", title: "Drawing file", category: "bring", date: "2026-12-24", isDueDate: false, action: "Send the drawing file", changedFrom: null, sourceMessageIds: [2] },
+        { id: "item-2", title: "Picnic fee", category: "payment", date: "2026-12-24", isDueDate: true, action: "Pay ₹200", changedFrom: null, sourceMessageIds: [2] },
+      ],
+    });
+    const a = mergeChat(null, picnic());
+    const drawing = a.items.find((i) => i.category === "bring")!;
+    const ticked = { ...a, statuses: { [drawing.id]: "confirmed" as const } };
+    // Re-upload: the AI returns the same two items in the opposite order, with new ids.
+    const again = picnic();
+    again.items = [
+      { ...again.items[1], id: "item-1" },
+      { ...again.items[0], id: "item-2" },
+    ];
+    const b = mergeChat(ticked, again);
+    const byCategory = (c: string) => b.statuses[b.items.find((i) => i.category === c)!.id];
+    expect(byCategory("bring")).toBe("confirmed");
+    expect(byCategory("payment")).toBeUndefined();
+  });
+
+  it("leaves items open when the match is unclear", () => {
+    const file = "WhatsApp Chat with LKG Sunflowers.txt";
+    const two = (): ChildBrief => ({
+      ...brief(file, "Crayons"),
+      items: [
+        { id: "item-1", title: "Crayons", category: "bring", date: "2026-12-24", isDueDate: false, action: "Bring", changedFrom: null, sourceMessageIds: [2] },
+        { id: "item-2", title: "Apron", category: "bring", date: "2026-12-24", isDueDate: false, action: "Bring", changedFrom: null, sourceMessageIds: [2] },
+      ],
+    });
+    const a = mergeChat(null, two());
+    const ticked = { ...a, statuses: { [a.items[0].id]: "confirmed" as const } };
+    const again = two();
+    again.items = again.items.map((i) => ({ ...i, title: "Art supplies" })); // titles can't tell them apart
+    expect(mergeChat(ticked, again).statuses).toEqual({});
+  });
 });
