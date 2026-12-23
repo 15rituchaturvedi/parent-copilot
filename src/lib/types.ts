@@ -8,6 +8,7 @@ export type ChatMessage = {
   text: string;
   isSystem: boolean; // "Messages are end-to-end encrypted", "X added Y", ...
   isMedia: boolean; // "<Media omitted>", "image omitted", ...
+  group?: string; // the WhatsApp group, once a child has more than one chat
 };
 
 /** The kinds of things a parent might need to know about. */
@@ -37,6 +38,7 @@ export type ActionItem = {
   action: string; // what the parent should do, in one sentence
   changedFrom: string | null; // e.g. "Thursday" when a later message changed it
   sourceMessageIds: number[]; // most important (usually the latest) first
+  group?: string; // the WhatsApp group it came from (older saves: missing)
 };
 
 /** A child the parent registered. */
@@ -67,4 +69,13 @@ export type ChildBrief = {
   statuses: Record<string, ItemStatus>;
   // Only the messages the items point to, plus a few around each, to keep storage small.
   messages: ChatMessage[];
+  // The WhatsApp groups this brief was built from, one entry per group (older saves: missing).
+  groups?: {
+    name: string;
+    fileName: string;
+    asOf: string;
+    addedOn?: string;
+    messageCount: number;
+    peopleCount: number;
+  }[];
 };

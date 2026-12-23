@@ -19,11 +19,14 @@ export type ChildCounts = {
   total: number;
   addedOn?: string; // "YYYY-MM-DD" the chat was uploaded (missing for older saves)
   lastMessage: string; // "YYYY-MM-DD" of the chat's last message
+  chatCount?: number; // how many WhatsApp groups the child has chats from
 };
 
 /** "💬 Chat added 2 days ago" or, for older saves, "💬 Chat up to Fri 27 Nov". */
 function chatLine(counts: ChildCounts | null): string | null {
   if (!counts) return null;
+  if (counts.addedOn && (counts.chatCount ?? 1) > 1)
+    return `💬 ${counts.chatCount} chats · last added ${daysAgo(counts.addedOn, new Date())}`;
   if (counts.addedOn) return `💬 Chat added ${daysAgo(counts.addedOn, new Date())}`;
   return `💬 Chat up to ${shortDay(fromIsoDate(counts.lastMessage))}`;
 }
