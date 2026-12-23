@@ -88,3 +88,101 @@ describe("phone Back button", () => {
     expect(screenFromState({ something: "else" }, exists)).toEqual({ name: "welcome" });
   });
 });
+
+/**
+  A fake history that behaves like Chrome on Android. If a page adds an entry without
+  a tap, Back skips the entry it was added on top of. tap() marks code as running in a tap.
+*/
+function chromeHistory() {
+  const stack: { state: unknown; byTap: boolean }[] = [{ state: null, byTap: true }];
+  let index = 0;
+  let inTap = false;
+  const landed: unknown[] = [];
+  const history = {
+    left: false,
+    pushesWithoutTap: 0,
+    get state() {
+      return stack[index].state;
+    },
+    pushState(data: unknown) {
+      if (!inTap) history.pushesWithoutTap++;
+      stack.splice(index + 1, stack.length, { state: data, byTap: inTap });
+      index++;
+    },
+    replaceState(data: unknown) {
+      stack[index] = { ...stack[index], state: data };
+    },
+    back() {
+      let target = index - 1;
+      while (target >= 0 && !stack[target + 1].byTap) target--; // skip entries a no-tap push sat on
+      if (target < 0) {
+        history.left = true;
+        return;
+      }
+      index = target;
+      landed.push(stack[index].state);
+    },
+  };
+  const tap = (fn: () => void) => {
+    inTap = true;
+    fn();
+    inTap = false;
+  };
+  return { history: history as HistoryLike & { left: boolean; pushesWithoutTap: number }, landed, tap, phoneBack: () => history.back() };
+}
+
+describe("phone Back after a chat is analysed (Chrome skips entries added without a tap)", () => {
+  const where = (c: ReturnType<typeof chromeHistory>) => screenFromState(c.landed.at(-1), exists);
+
+  it("shared from WhatsApp: Analyse adds the list's entry in the tap, so Back goes to the overview", () => {
+    const c = chromeHistory();
+    // The app opens on the shared-chat screen (no entry of its own), the parent taps Analyse.
+    c.tap(() => pushScreen(c.history, { name: "child", childId: "c1" }));
+    replaceScreen(c.history, { name: "child", childId: "c1" }); // processing finished, no tap
+    c.tap(() => pushScreen(c.history, { name: "detail", childId: "c1", itemId: "i1" }));
+    c.phoneBack();
+    expect(where(c)).toEqual({ name: "child", childId: "c1" });
+    c.phoneBack();
+    expect(where(c)).toEqual({ name: "welcome" });
+    expect(c.history.left).toBe(false);
+    expect(c.history.pushesWithoutTap).toBe(0);
+  });
+
+  it("edit screens: Back returns to the overview, and save or cancel leaves no extra entry", () => {
+    const c = chromeHistory();
+    c.tap(() => pushScreen(c.history, { name: "edit" })); // tap the pencil
+    c.phoneBack();
+    expect(where(c)).toEqual({ name: "welcome" });
+    expect(c.history.left).toBe(false);
+
+    c.tap(() => pushScreen(c.history, { name: "edit" })); // open it again, then Save
+    c.tap(() => expect(goBack(c.history, { name: "welcome" })).toBeNull());
+    expect(where(c)).toEqual({ name: "welcome" });
+    expect(c.history.state).toBeNull(); // back on the first entry: nothing left behind
+    c.phoneBack();
+    expect(c.history.left).toBe(true); // the next Back leaves, as it should from the overview
+    expect(c.history.pushesWithoutTap).toBe(0);
+  });
+
+  it("upload button: Back from the finished list goes to the overview (first visit and returning parent)", () => {
+    for (const firstVisit of [true, false]) {
+      const c = chromeHistory();
+      // First visit: tapping Save on the profile opens the child's list. Returning: tapping the child's card.
+      c.tap(() => pushScreen(c.history, { name: "child", childId: "c1" }));
+      // The parent taps Upload; the file picker and the AI call take a while, then the list replaces the entry.
+      replaceScreen(c.history, { name: "child", childId: "c1" });
+      c.phoneBack();
+      expect(where(c), firstVisit ? "first visit" : "returning").toEqual({ name: "welcome" });
+      expect(c.history.left).toBe(false);
+      expect(c.history.pushesWithoutTap).toBe(0);
+    }
+  });
+
+  it("an entry added without a tap is skipped by Chrome (why Back used to leave the app)", () => {
+    const c = chromeHistory();
+    pushScreen(c.history, { name: "child", childId: "c1" }); // the old bug: pushed after an await
+    c.phoneBack();
+    expect(c.history.pushesWithoutTap).toBe(1);
+    expect(c.history.left).toBe(true);
+  });
+});

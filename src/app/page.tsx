@@ -126,7 +126,7 @@ export default function Page() {
 
   /** The on-screen back buttons: the same history as the phone's Back. */
   function handleBack() {
-    const fallback: NavScreen =
+    const fallback: Exclude<NavScreen, { name: "edit" }> =
       view.name === "detail" && !view.fromOverview ? { name: "child", childId: view.childId } : { name: "welcome" };
     const now = goBack(window.history, fallback);
     if (now) goTo(now);
@@ -156,7 +156,7 @@ export default function Page() {
     const updated = { ...profile, children };
     saveProfile(updated);
     setProfile(updated);
-    goTo({ name: "welcome" });
+    leaveEdit();
   }
 
   /** Removes a child and that child's saved brief. The editor has already asked the parent to confirm. */
@@ -171,7 +171,7 @@ export default function Page() {
       delete rest[childId];
       return rest;
     });
-    goTo({ name: "welcome" });
+    leaveEdit();
   }
 
   function saveParentName(parentName: string) {
@@ -179,7 +179,7 @@ export default function Page() {
     const updated = { ...profile, parentName };
     saveProfile(updated);
     setProfile(updated);
-    goTo({ name: "welcome" });
+    leaveEdit();
   }
 
   function openChild(childId: string) {
@@ -196,6 +196,18 @@ export default function Page() {
   function openItem(childId: string, itemId: string, fromOverview = false) {
     pushScreen(window.history, { name: "detail", childId, itemId });
     goTo({ name: "detail", childId, itemId, fromOverview });
+  }
+
+  /** A tap on edit parent, add child or edit child: its own history entry, so Back returns to the overview. */
+  function openEdit(next: Extract<View, { name: "editChild" } | { name: "editParent" }>) {
+    pushScreen(window.history, { name: "edit" });
+    goTo(next);
+  }
+
+  /** Save, cancel or remove on an edit screen: go back through history, so no extra entry is left behind. */
+  function leaveEdit() {
+    const now = goBack(window.history, { name: "welcome" });
+    if (now) goTo(now);
   }
 
   /** Shows a child's list without a tap (e.g. after processing): replaces the current history entry. */
@@ -334,9 +346,9 @@ export default function Page() {
         profile={profile}
         savedCounts={savedCounts}
         onOpenChild={openChild}
-        onEditChild={(id) => goTo({ name: "editChild", childId: id })}
-        onAddChild={() => goTo({ name: "editChild", childId: null })}
-        onEditParent={() => goTo({ name: "editParent" })}
+        onEditChild={(id) => openEdit({ name: "editChild", childId: id })}
+        onAddChild={() => openEdit({ name: "editChild", childId: null })}
+        onEditParent={() => openEdit({ name: "editParent" })}
         comingUp={comingUp(
           profile.children.flatMap((c) => {
             const b = briefs[c.id];
@@ -368,11 +380,11 @@ export default function Page() {
         canRemove={profile.children.length > 1}
         onSave={saveChild}
         onRemove={() => view.childId && removeChild(view.childId)}
-        onCancel={() => goTo({ name: "welcome" })}
+        onCancel={leaveEdit}
       />
     );
   } else if (view.name === "editParent" && profile) {
-    content = <EditParentScreen name={profile.parentName} onSave={saveParentName} onCancel={() => goTo({ name: "welcome" })} />;
+    content = <EditParentScreen name={profile.parentName} onSave={saveParentName} onCancel={leaveEdit} />;
   } else if (view.name === "shared" && profile) {
     const children = profile.children;
     content = (
@@ -381,7 +393,12 @@ export default function Page() {
         error={view.error}
         kids={children}
         hasBrief={(id) => Boolean(briefs[id])}
-        onAnalyse={(id) => view.file && analyseSharedChat(id, view.file)}
+        onAnalyse={(id) => {
+          if (!view.file) return;
+          // Inside the tap, before any await: Chrome keeps history entries only when a tap adds them.
+          pushScreen(window.history, { name: "child", childId: id });
+          analyseSharedChat(id, view.file);
+        }}
         onCancel={() => leaveSharedChat({ name: "welcome" })}
         onUploadInstead={() => leaveSharedChat(children.length === 1 ? { name: "child", childId: children[0].id } : { name: "welcome" })}
       />

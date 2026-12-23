@@ -2,7 +2,8 @@
   The phone's Back button and the on-screen back buttons share the browser's history.
 
   Only a tap that goes deeper adds a history entry: overview -> a child's list, and
-  list (or the overview's "Coming up") -> an item. Chrome on Android skips entries
+  list (or the overview's "Coming up") -> an item, overview -> an edit screen, and
+  Analyse on a chat shared from WhatsApp. Chrome on Android skips entries
   added without a tap, so Back never adds one: it only shows the screen saved in the
   entry it lands on, or the overview if there is none. Changes without a tap (such as
   processing -> the finished list) replace the current entry instead.
@@ -11,9 +12,14 @@
 /** What a history entry remembers. No entry (null) means the overview. */
 export type NavEntry =
   | { screen: "child"; childId: string; depth: number }
-  | { screen: "detail"; childId: string; itemId: string; depth: number };
+  | { screen: "detail"; childId: string; itemId: string; depth: number }
+  | { screen: "edit"; depth: number }; // edit parent, add or edit a child: Back returns to the overview
 
-export type NavScreen = { name: "welcome" } | { name: "child"; childId: string } | { name: "detail"; childId: string; itemId: string };
+export type NavScreen =
+  | { name: "welcome" }
+  | { name: "child"; childId: string }
+  | { name: "detail"; childId: string; itemId: string }
+  | { name: "edit" };
 
 /** The parts of window.history we use, so tests can pass a fake one. */
 export type HistoryLike = {
@@ -26,6 +32,7 @@ export type HistoryLike = {
 function asEntry(state: unknown): NavEntry | null {
   if (!state || typeof state !== "object") return null;
   const s = state as Partial<NavEntry> & { screen?: string };
+  if (s.screen === "edit") return s as NavEntry;
   if (s.screen === "child" && typeof s.childId === "string") return s as NavEntry;
   if (s.screen === "detail" && typeof s.childId === "string" && typeof (s as { itemId?: unknown }).itemId === "string") return s as NavEntry;
   return null;
@@ -52,7 +59,7 @@ export function replaceScreen(history: HistoryLike, screen: NavScreen): void {
   show the fallback screen in place. Returns the screen to show now, or null when
   the popstate event will show it.
 */
-export function goBack(history: HistoryLike, fallback: NavScreen): NavScreen | null {
+export function goBack<T extends NavScreen>(history: HistoryLike, fallback: T): T | null {
   if (currentDepth(history) > 0) {
     history.back();
     return null;
@@ -63,20 +70,22 @@ export function goBack(history: HistoryLike, fallback: NavScreen): NavScreen | n
 
 /**
   The screen to show for a history entry the browser landed on (after Back or Forward).
-  A child or item that no longer exists falls back to the overview.
+  A child or item that no longer exists falls back to the overview. An edit screen
+  isn't reopened from history (its form would be empty): it shows the overview.
 */
 export function screenFromState(
   state: unknown,
   exists: { child: (childId: string) => boolean; item: (childId: string, itemId: string) => boolean },
-): NavScreen {
+): Exclude<NavScreen, { name: "edit" }> {
   const entry = asEntry(state);
-  if (!entry || !exists.child(entry.childId)) return { name: "welcome" };
+  if (!entry || entry.screen === "edit" || !exists.child(entry.childId)) return { name: "welcome" };
   if (entry.screen === "child") return { name: "child", childId: entry.childId };
   if (!exists.item(entry.childId, entry.itemId)) return { name: "welcome" };
   return { name: "detail", childId: entry.childId, itemId: entry.itemId };
 }
 
 function toEntry(screen: Exclude<NavScreen, { name: "welcome" }>, depth: number): NavEntry {
+  if (screen.name === "edit") return { screen: "edit", depth };
   return screen.name === "child"
     ? { screen: "child", childId: screen.childId, depth }
     : { screen: "detail", childId: screen.childId, itemId: screen.itemId, depth };
