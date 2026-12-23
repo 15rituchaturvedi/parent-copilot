@@ -18,7 +18,8 @@ import DatePicker from "./DatePicker";
 import { addToCalendar, addWeeklyReminder } from "@/lib/calendar";
 import { hasSundayReminder, saveSundayReminder } from "@/lib/storage";
 import { RECENT_DAYS } from "@/lib/analyze";
-import { fromIsoDate, shortDay } from "@/lib/dates";
+import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
+import { briefGroups } from "@/lib/groups";
 import { CATEGORY_ICONS, CATEGORY_LABELS, dueLabel } from "@/lib/labels";
 import type { ActionItem, ChildBrief, ItemStatus } from "@/lib/types";
 
@@ -61,6 +62,8 @@ export default function BriefScreen({
   onTabChange,
 }: Props) {
   const asOf = fromIsoDate(brief.asOf);
+  const chats = briefGroups(brief);
+  const manyChats = chats.length > 1;
   const statusOf = (item: ActionItem) => brief.statuses[item.id] ?? "open";
   const toDo = brief.items.filter((i) => statusOf(i) === "open");
   const done = brief.items.filter((i) => statusOf(i) === "confirmed");
@@ -103,8 +106,8 @@ export default function BriefScreen({
               : "Nothing needs your attention in this chat."}
         </p>
         <p className="text-caption text-muted">
-          {brief.items.length} found in {brief.messageCount} messages from the
-          last {RECENT_DAYS} days · as of {shortDay(asOf)}
+          {brief.items.length} found in {brief.messageCount} messages
+          {manyChats ? ` across ${chats.length} chats` : ""} from the last {RECENT_DAYS} days · as of {shortDay(asOf)}
         </p>
       </div>
 
@@ -188,6 +191,7 @@ export default function BriefScreen({
                     key={item.id}
                     group={groupOf(item, asOf)}
                     item={item}
+                    chatName={manyChats ? item.group : undefined}
                     asOf={asOf}
                     confirmed={false}
                     onOpen={() => onOpenItem(item.id)}
@@ -241,6 +245,7 @@ export default function BriefScreen({
                             key={item.id}
                             group={group}
                             item={item}
+                            chatName={manyChats ? item.group : undefined}
                             asOf={asOf}
                             confirmed={false}
                             onOpen={() => onOpenItem(item.id)}
@@ -266,6 +271,7 @@ export default function BriefScreen({
               key={item.id}
               group="done"
               item={item}
+              chatName={manyChats ? item.group : undefined}
               asOf={asOf}
               confirmed={false}
               onOpen={() => onOpenItem(item.id)}
@@ -309,7 +315,19 @@ export default function BriefScreen({
         />
         <p className="text-center text-sm text-muted">
           💡 Tip: add a fresh export every few days, so you never miss a new message for {childName}.
+          Chats from other groups (sports, transport) are kept side by side.
         </p>
+        <div className="w-full rounded-xl bg-page px-4 py-3 text-sm">
+          <p className="font-semibold">Chats for {childName}</p>
+          <ul className="mt-1 flex flex-col gap-1 text-muted">
+            {chats.map((c) => (
+              <li key={c.name}>
+                💬 {c.name}
+                {c.addedOn ? ` · added ${daysAgo(c.addedOn, new Date())}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="w-full">
           <ExportHelp title="How to export your class chat" />
         </div>
@@ -350,6 +368,7 @@ type RowProps = {
   asOf: Date;
   confirmed: boolean;
   onOpen: () => void;
+  chatName?: string; // which group it came from, shown when the child has several chats
 };
 
 /** The coloured left edge and date colour for each group. */
@@ -363,7 +382,7 @@ const GROUP_EDGE: Record<BriefGroup | "done", { edge: string; date: string }> =
   };
 
 /** One item on the brief. Every group uses the same card; only the colour of its left edge changes. */
-function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
+function BriefRow({ group, item, asOf, confirmed, onOpen, chatName }: RowProps) {
   const style = GROUP_EDGE[group];
   return (
     <button
@@ -390,6 +409,7 @@ function BriefRow({ group, item, asOf, confirmed, onOpen }: RowProps) {
             {dueLabel(item, asOf)}
           </span>
         </span>
+        {chatName && <span className="truncate text-caption text-muted">💬 {chatName}</span>}
       </span>
       <span className="text-lg text-muted" aria-hidden="true">
         ›

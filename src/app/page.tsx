@@ -27,6 +27,7 @@ import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/share
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
+import { mergeChat } from "@/lib/groups";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { DoodlePattern } from "@/components/Doodles";
 import { sampleChat, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -196,12 +197,13 @@ export default function Page() {
       statuses: {},
       messages: keepNeededMessages(messages, items.flatMap((i) => i.sourceMessageIds)),
     };
-    if (!saveBrief(childId, brief)) {
+    const merged = mergeChat(briefs[childId] ?? null, brief); // keeps the child's other groups
+    if (!saveBrief(childId, merged)) {
       setError("Couldn't save these results on this device, so they'll be gone if you leave the page.");
     }
     setAiProblem(problem);
     setBriefTab("todo");
-    setBriefs((all) => ({ ...all, [childId]: brief }));
+    setBriefs((all) => ({ ...all, [childId]: merged }));
     goTo({ name: "child", childId });
   }
 
@@ -261,6 +263,7 @@ export default function Page() {
         total: open.length,
         addedOn: b.addedOn,
         lastMessage: b.asOf,
+        chatCount: b.groups?.length ?? 1,
       };
     }
     content = (
