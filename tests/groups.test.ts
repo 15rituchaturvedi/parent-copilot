@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { groupNameFromFile, mergeChat } from "../src/lib/groups";
+import { strToU8, zipSync } from "fflate";
+import { readChatFile } from "../src/lib/chatFile";
+import { groupNameFromFile, hasGroupName, keepSavedList, mergeChat } from "../src/lib/groups";
 import type { ChildBrief } from "../src/lib/types";
 
 const msg = (id: number) => ({ id, sentAt: new Date(2026, 11, 20), sender: "Ms. Rao", text: `m${id}`, isSystem: false, isMedia: false });
@@ -20,6 +22,14 @@ describe("groupNameFromFile", () => {
     expect(groupNameFromFile("WhatsApp Chat with LKG Sunflowers Parents.txt")).toBe("LKG Sunflowers Parents");
     expect(groupNameFromFile("WhatsApp Chat - Bus Route 7.zip")).toBe("Bus Route 7");
     expect(groupNameFromFile("WhatsApp Chat with Bus Route 7 (2).zip")).toBe("Bus Route 7");
+    expect(groupNameFromFile("WhatsApp Chat - LKG Class.zip")).toBe("LKG Class");
+  });
+
+  it("knows when a file doesn't say which group it is", () => {
+    expect(hasGroupName("WhatsApp Chat - LKG Class.zip")).toBe(true);
+    expect(hasGroupName("WhatsApp Chat with 2B.txt")).toBe(true);
+    expect(hasGroupName("_chat.txt")).toBe(false);
+    expect(hasGroupName("class.txt")).toBe(false);
   });
 });
 
@@ -138,5 +148,34 @@ describe("mergeChat", () => {
     const again = two();
     again.items = again.items.map((i) => ({ ...i, title: "Art supplies" })); // titles can't tell them apart
     expect(mergeChat(ticked, again).statuses).toEqual({});
+  });
+
+  it("keeps two iPhone groups side by side, and a re-upload updates only its own group", async () => {
+    const iphoneZip = async (group: string) => {
+      const zip = zipSync({ "_chat.txt": strToU8("[20/12/2026, 09:00:00] Ms. Rao: hi") });
+      const file = await readChatFile(new File([zip as BlobPart], `WhatsApp Chat - ${group}.zip`));
+      if (!file.ok) throw new Error(file.message);
+      return file.name;
+    };
+    const lkg = await iphoneZip("LKG Class");
+    const swim = await iphoneZip("Swim Club");
+    const a = mergeChat(null, brief(lkg, "Workbook fee"));
+    const b = mergeChat(a, brief(swim, "Swim gala"));
+    expect(b.groups?.map((g) => g.name)).toEqual(["LKG Class", "Swim Club"]);
+    expect(b.items.map((i) => i.title)).toEqual(["Workbook fee", "Swim gala"]);
+    const c = mergeChat(b, brief(swim, "Swim gala moved"));
+    expect(c.items.map((i) => i.title).sort()).toEqual(["Swim gala moved", "Workbook fee"]);
+  });
+
+  it("keeps the saved AI list when the AI fails, and uses keyword results only when there is none", () => {
+    const failed = { mode: "demo" as const, problem: "The AI service is busy right now." };
+    const saved = mergeChat(null, brief("WhatsApp Chat with LKG Class.txt", "Winter Carnival"));
+    expect(keepSavedList(saved, "LKG Class", failed)).toBe(true);
+    expect(keepSavedList(saved, "Swim Club", failed)).toBe(false); // new group: nothing saved to keep
+    expect(keepSavedList(null, "LKG Class", failed)).toBe(false);
+    expect(keepSavedList(saved, "LKG Class", { mode: "ai", problem: null })).toBe(false);
+    expect(keepSavedList(saved, "LKG Class", { mode: "demo", problem: null })).toBe(false); // no AI set up at all
+    const demoSaved = mergeChat(null, { ...brief("WhatsApp Chat with LKG Class.txt", "Winter Carnival"), analysis: "demo" });
+    expect(keepSavedList(demoSaved, "LKG Class", failed)).toBe(false);
   });
 });

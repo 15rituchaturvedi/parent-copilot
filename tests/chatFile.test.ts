@@ -17,6 +17,12 @@ describe("readChatFile", () => {
     expect(result).toEqual({ ok: true, name: "_chat.txt", text: CHAT });
   });
 
+  it("names an iPhone zip's chat after the zip, since the chat inside is always _chat.txt", async () => {
+    const zip = zipSync({ "_chat.txt": strToU8(CHAT) });
+    const result = await readChatFile(new File([zip as BlobPart], "WhatsApp Chat - LKG Class.zip", { type: "application/zip" }));
+    expect(result).toEqual({ ok: true, name: "WhatsApp Chat - LKG Class.zip", text: CHAT });
+  });
+
   it("refuses an empty file", async () => {
     expect(await readChatFile(new File([], "chat.txt"))).toMatchObject({ ok: false, message: expect.stringContaining("empty") });
   });

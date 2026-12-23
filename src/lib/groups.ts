@@ -7,11 +7,34 @@ import { isCancellation } from "./urgency";
   group's items, and a chat from a DIFFERENT group is added alongside.
 */
 
-/** "WhatsApp Chat with LKG Sunflowers Parents.txt" -> "LKG Sunflowers Parents". */
+const WHATSAPP_NAME = /^WhatsApp Chat (?:with|-)\s*(.+)$/i;
+const baseName = (fileName: string) => fileName.replace(/^.*[\\/]/, "").replace(/\.(txt|zip)$/i, "").trim();
+
+/**
+  "WhatsApp Chat with LKG Sunflowers Parents.txt" (Android) or
+  "WhatsApp Chat - LKG Class.zip" (iPhone) -> the group's name.
+*/
 export function groupNameFromFile(fileName: string): string {
-  const base = fileName.replace(/^.*[\\/]/, "").replace(/\.(txt|zip)$/i, "").trim();
-  const named = base.match(/^WhatsApp Chat (?:with|-)\s*(.+)$/i);
+  const base = baseName(fileName);
+  const named = base.match(WHATSAPP_NAME);
+  if (!named && base.toLowerCase() === "_chat") return "WhatsApp chat"; // iPhone's name for every chat
   return (named ? named[1] : base).replace(/\s*\(\d+\)$/, "").trim() || "Chat";
+}
+
+/**
+  True if the file name says which WhatsApp group it is. iPhone's "_chat.txt"
+  (the chat inside every iPhone zip) and renamed files don't.
+*/
+export function hasGroupName(fileName: string): boolean {
+  return WHATSAPP_NAME.test(baseName(fileName));
+}
+
+/** The saved analysis ("ai" or "demo") of one of the brief's groups, or null if it has no such group. */
+export function groupAnalysis(brief: ChildBrief | null, name: string): "ai" | "demo" | null {
+  if (!brief) return null;
+  const group = briefGroups(brief).find((g) => g.name === name);
+  if (!group) return null;
+  return group.analysis ?? brief.analysis ?? null;
 }
 
 /** The chats a brief was built from. Older saved briefs have one, from their file name. */
@@ -30,13 +53,21 @@ export function briefGroups(brief: ChildBrief): NonNullable<ChildBrief["groups"]
 }
 
 /**
+  True when the AI failed for a group that already has a saved AI list. The app then
+  keeps that list and its ticks instead of replacing it with weaker keyword results.
+*/
+export function keepSavedList(existing: ChildBrief | null, group: string, result: { mode: "ai" | "demo"; problem: string | null }): boolean {
+  return result.mode === "demo" && result.problem !== null && groupAnalysis(existing, group) === "ai";
+}
+
+/**
   Adds a newly analysed chat to the child's saved brief.
   Message ids are renumbered so they can't clash with another group's,
   and item ids get the group's name in front so their Done / Not relevant
   marks stay separate.
 */
-export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief): ChildBrief {
-  const name = groupNameFromFile(incoming.fileName);
+export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief, groupName?: string): ChildBrief {
+  const name = groupName ?? groupNameFromFile(incoming.fileName);
   const prefix = (id: string) => `${name}::${id}`;
   const newGroup = {
     name,
@@ -45,6 +76,7 @@ export function mergeChat(existing: ChildBrief | null, incoming: ChildBrief): Ch
     addedOn: incoming.addedOn,
     messageCount: incoming.messageCount,
     peopleCount: incoming.peopleCount,
+    analysis: incoming.analysis,
   };
 
   // What we keep from before: every other group. Older saves have no group tags, so

@@ -9,6 +9,7 @@
 */
 import { ChatTooBigError, chatFromZip, isZip } from "./zipChat";
 import { parseWhatsAppChat } from "./parseWhatsApp";
+import { hasGroupName } from "./groups";
 
 export const MAX_TEXT_SIZE = 10 * 1024 * 1024; // 10 MB is far bigger than a text-only export
 export const MAX_ZIP_SIZE = 200 * 1024 * 1024; // a zip can include photos and voice notes, which we skip
@@ -34,7 +35,9 @@ export async function readChatFile(file: File): Promise<ChatFileResult> {
       return fail("Couldn't open that zip file. Try exporting the chat again.");
     }
     if (!chat) return fail("No chat file found in that zip. It should contain a .txt file from WhatsApp.");
-    return { ok: true, ...chat };
+    // iPhone zips always hold "_chat.txt"; the group's name is only in the zip's own name.
+    const name = hasGroupName(chat.name) || !hasGroupName(file.name) ? chat.name : file.name;
+    return { ok: true, name, text: chat.text };
   }
 
   if (/^(image|video|audio)\//.test(file.type) || file.type === "application/pdf") {
