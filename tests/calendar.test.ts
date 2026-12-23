@@ -30,3 +30,19 @@ describe("makeCalendarFile", () => {
     expect(makeCalendarFile({ ...item, date: null }, "Myra")).toBeNull();
   });
 });
+
+import { makeWeeklyReminderFile } from "../src/lib/calendar";
+
+describe("weekly Sunday reminder", () => {
+  it("starts on the next Sunday at 6 pm and repeats weekly", () => {
+    const text = makeWeeklyReminderFile(new Date(2026, 11, 22, 14, 0)); // Tue 22 Dec 2026
+    expect(text).toContain("DTSTART:20261227T180000");
+    expect(text).toContain("RRULE:FREQ=WEEKLY;BYDAY=SU");
+    expect(text).toContain("TRIGGER:PT0M");
+  });
+
+  it("starts today when today is Sunday", () => {
+    const text = makeWeeklyReminderFile(new Date(2026, 11, 27, 9, 0));
+    expect(text).toContain("DTSTART:20261227T180000");
+  });
+});
