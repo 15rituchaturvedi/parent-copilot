@@ -27,6 +27,7 @@ import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/share
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
+import { goBack, pushScreen, replaceScreen, screenFromState, type NavScreen } from "@/lib/navHistory";
 import { briefGroups, groupNameFromFile, hasGroupName, keepSavedList, mergeChat } from "@/lib/groups";
 import GroupPickerScreen from "@/components/GroupPickerScreen";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
@@ -40,14 +41,11 @@ type View =
   | { name: "welcome" }
   | { name: "child"; childId: string } // shows the upload panel or the brief
   | { name: "processing"; childId: string; step: ProcessingStep }
-  | { name: "detail"; childId: string; itemId: string }
+  | { name: "detail"; childId: string; itemId: string; fromOverview?: boolean } // fromOverview: opened from "Coming up"
   | { name: "editChild"; childId: string | null } // null = adding a new child
   | { name: "editParent" }
   | { name: "whichGroup"; childId: string; text: string; fileName: string; sample: boolean } // file doesn't name its group
   | ({ name: "shared" } & SharedChat); // a chat shared from WhatsApp, waiting for the parent to confirm
-
-/** Screens that sit at the bottom of the phone's Back history (Back from them leaves the app). */
-const OUTSIDE_HISTORY = new Set<View["name"]>(["loading", "profile", "welcome", "shared"]);
 
 /** A chat file shared to Bellara from Android's Share menu, or why it couldn't be received. */
 type SharedChat = { file: File | null; error: string | null };
@@ -100,34 +98,38 @@ export default function Page() {
   }, []);
 
   /*
-    The phone's Back button. Inside the app we keep one extra history entry, so
-    Back first does what the on-screen back button does (item -> list, anything
-    else -> overview). Back on the overview leaves the app as usual.
+    The phone's Back button (see lib/navHistory.ts). Taps that go deeper add a history
+    entry; Back only shows the screen saved in the entry it lands on, and never adds one.
   */
-  const viewRef = useRef(view);
+  const savedRef = useRef({ profile, briefs });
   useEffect(() => {
-    viewRef.current = view;
-  }, [view]);
+    savedRef.current = { profile, briefs };
+  }, [profile, briefs]);
   useEffect(() => {
-    function onBack() {
-      const current = viewRef.current;
-      if (current.name === "detail") goTo({ name: "child", childId: current.childId });
-      else if (!OUTSIDE_HISTORY.has(current.name)) {
-        setView({ name: "welcome" });
-        window.scrollTo({ top: 0 });
-      }
+    function onPopState(event: PopStateEvent) {
+      const { profile: p, briefs: b } = savedRef.current;
+      const screen = screenFromState(event.state, {
+        child: (id) => Boolean(p?.children.some((c) => c.id === id)),
+        item: (id, itemId) => Boolean(b[id]?.items.some((i) => i.id === itemId)),
+      });
+      setView(screen);
+      window.scrollTo({ top: 0 });
     }
-    window.addEventListener("popstate", onBack);
-    return () => window.removeEventListener("popstate", onBack);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   function goTo(next: View) {
-    viewRef.current = next;
     setView(next);
     window.scrollTo({ top: 0 });
-    const inApp = window.history.state?.bellara === true;
-    if (!OUTSIDE_HISTORY.has(next.name) && !inApp) window.history.pushState({ bellara: true }, "");
-    if (next.name === "welcome" && inApp) window.history.back(); // drop the extra entry; nothing else happens
+  }
+
+  /** The on-screen back buttons: the same history as the phone's Back. */
+  function handleBack() {
+    const fallback: NavScreen =
+      view.name === "detail" && !view.fromOverview ? { name: "child", childId: view.childId } : { name: "welcome" };
+    const now = goBack(window.history, fallback);
+    if (now) goTo(now);
   }
 
   function handleSaveProfile(next: Profile) {
@@ -186,6 +188,19 @@ export default function Page() {
     setAiProblem(null);
     setKeptNote(null);
     setBriefTab("todo");
+    pushScreen(window.history, { name: "child", childId }); // a tap: Back returns to the overview
+    goTo({ name: "child", childId });
+  }
+
+  /** A tap on an item: its own history entry, so Back returns to where it was opened. */
+  function openItem(childId: string, itemId: string, fromOverview = false) {
+    pushScreen(window.history, { name: "detail", childId, itemId });
+    goTo({ name: "detail", childId, itemId, fromOverview });
+  }
+
+  /** Shows a child's list without a tap (e.g. after processing): replaces the current history entry. */
+  function showChild(childId: string) {
+    replaceScreen(window.history, { name: "child", childId });
     goTo({ name: "child", childId });
   }
 
@@ -207,7 +222,7 @@ export default function Page() {
     const messages = parseWhatsAppChat(text);
     if (messages.length === 0) {
       setError("This file doesn't look like a WhatsApp chat. Export the chat again with “Without media” and upload the .txt file.");
-      goTo({ name: "child", childId });
+      showChild(childId);
       return;
     }
     const peopleCount = new Set(messages.map((m) => m.sender).filter(Boolean)).size;
@@ -220,7 +235,7 @@ export default function Page() {
     if (recent.length === 0) {
       const newest = shortDay(messages[messages.length - 1].sentAt);
       setError(`This chat has no messages from the last ${RECENT_DAYS} days (the newest is from ${newest}). Export the chat again to get the latest messages.`);
-      goTo({ name: "child", childId });
+      showChild(childId);
       return;
     }
     const result = await analyzeChat(recent);
@@ -230,7 +245,7 @@ export default function Page() {
     if (keepSavedList(existing, group, result)) {
       setAiProblem(null);
       setKeptNote(`Couldn't update. Your earlier list is still here. ${problem}`);
-      return goTo({ name: "child", childId });
+      return showChild(childId);
     }
     const items = dropOldItems(result.items, until); // e.g. a recent message that mentions an old trip
 
@@ -252,7 +267,7 @@ export default function Page() {
     setAiProblem(problem);
     setBriefTab("todo");
     setBriefs((all) => ({ ...all, [childId]: merged }));
-    goTo({ name: "child", childId });
+    showChild(childId);
   }
 
   async function handleFile(childId: string, file: File) {
@@ -333,8 +348,12 @@ export default function Page() {
         )}
         today={new Date()}
         onOpenItem={(id, itemId) => {
-          openChild(id);
-          goTo({ name: "detail", childId: id, itemId });
+          setGreeting(greetingNow());
+          setError(null);
+          setAiProblem(null);
+          setKeptNote(null);
+          setBriefTab("todo");
+          openItem(id, itemId, true); // Back goes straight to the overview
         }}
       />
     );
@@ -392,7 +411,7 @@ export default function Page() {
         aiProblem={aiProblem}
         keptNote={keptNote}
         error={error}
-        onOpenItem={(itemId) => goTo({ name: "detail", childId: child.id, itemId })}
+        onOpenItem={(itemId) => openItem(child.id, itemId)}
         onSetStatus={(itemId, status) => setStatus(child.id, itemId, status)}
         onFileChosen={(file) => handleFile(child.id, file)}
         tab={briefTab}
@@ -427,8 +446,8 @@ export default function Page() {
     <>
       {/* One back button: from an item it goes to the child's notifications, otherwise to the overview. */}
       <AppHeader
-        backLabel={view.name === "detail" ? "Back to notifications" : inChild || view.name === "editChild" || view.name === "editParent" ? "Back to overview" : undefined}
-        onBack={() => (view.name === "detail" ? goTo({ name: "child", childId: view.childId }) : goTo({ name: "welcome" }))}
+        backLabel={view.name === "detail" && !view.fromOverview ? "Back to notifications" : view.name === "detail" ? "Back to overview" : inChild || view.name === "editChild" || view.name === "editParent" ? "Back to overview" : undefined}
+        onBack={handleBack}
       />
       {/* Very faint doodles behind the white cards: they show in the margins, and fill the wide sides on a laptop. */}
       <div className="pointer-events-none fixed inset-0 -z-10 text-brand">
