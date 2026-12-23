@@ -7,7 +7,7 @@
   adding a database. A stronger limit would need a shared store such as Redis.
 */
 
-export const LIMIT = 10;
+export const LIMIT = 60;
 export const WINDOW_MS = 60 * 60 * 1000; // one hour
 
 const visits = new Map<string, number[]>();
