@@ -65,3 +65,15 @@ export function keepNeededMessages(messages: ChatMessage[], sourceIds: number[],
   }
   return messages.filter((m) => keep.has(m.id));
 }
+
+// One Sunday reminder covers every child, so it's saved once, not per child.
+const REMINDER_KEY = "parent-copilot:sunday-reminder";
+
+/** True once the parent has added the weekly Sunday reminder to their calendar. */
+export function hasSundayReminder(): boolean {
+  return read<boolean>(REMINDER_KEY) === true;
+}
+
+export function saveSundayReminder(): boolean {
+  return write(REMINDER_KEY, true);
+}

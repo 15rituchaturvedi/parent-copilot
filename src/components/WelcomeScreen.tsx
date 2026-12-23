@@ -3,7 +3,7 @@
 import { Button, Card, Label } from "./ui";
 import FeedbackFooter from "./FeedbackFooter";
 import { InstallCard } from "./ShareSetup";
-import { daysAgo, fromIsoDate, shortDay } from "@/lib/dates";
+import { daysAgo, daysBetween, fromIsoDate, shortDay } from "@/lib/dates";
 import { URGENCY_STYLES, capitalise, dueLabel, firstName } from "@/lib/labels";
 import { getUrgency } from "@/lib/urgency";
 import type { ComingUpEntry } from "@/lib/brief";
@@ -26,6 +26,12 @@ function chatLine(counts: ChildCounts | null): string | null {
   if (!counts) return null;
   if (counts.addedOn) return `💬 Chat added ${daysAgo(counts.addedOn, new Date())}`;
   return `💬 Chat up to ${shortDay(fromIsoDate(counts.lastMessage))}`;
+}
+
+/** True when the chat is a week old or more, so it's time for a fresh export. */
+function chatIsStale(counts: ChildCounts | null, today: Date): boolean {
+  const added = counts?.addedOn ?? counts?.lastMessage;
+  return !!added && daysBetween(fromIsoDate(added), today) >= 7;
 }
 
 type Props = {
@@ -122,6 +128,15 @@ export default function WelcomeScreen({ profile, savedCounts, onOpenChild, onEdi
               <span className="pointer-events-none grid size-11 place-items-center rounded-xl bg-brand-soft text-xl font-bold text-brand" aria-hidden="true">
                 ›
               </span>
+              {chatIsStale(savedCounts[child.id], today) && (
+                <button
+                  type="button"
+                  onClick={() => onOpenChild(child.id)}
+                  className="relative col-span-4 min-h-11 rounded-full bg-brand px-4 font-semibold text-on-brand shadow-sm"
+                >
+                  💬 Add this week&apos;s chat
+                </button>
+              )}
             </div>
           );
         })}

@@ -15,7 +15,8 @@ import {
   type BriefGroup,
 } from "@/lib/brief";
 import DatePicker from "./DatePicker";
-import { addToCalendar } from "@/lib/calendar";
+import { addToCalendar, addWeeklyReminder } from "@/lib/calendar";
+import { hasSundayReminder, saveSundayReminder } from "@/lib/storage";
 import { RECENT_DAYS } from "@/lib/analyze";
 import { fromIsoDate, shortDay } from "@/lib/dates";
 import { CATEGORY_ICONS, CATEGORY_LABELS, dueLabel } from "@/lib/labels";
@@ -224,6 +225,8 @@ export default function BriefScreen({
                     onCalendar={() => addToCalendar(nextUp, childName)}
                   />
                 )}
+
+                <SundayReminderCard />
 
                 {/* On wide screens the four groups sit in two columns. */}
                 <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
@@ -488,6 +491,54 @@ function TomorrowsBag({ items, childName, onOpen, onTick }: BagProps) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+  Asks once for a weekly Sunday reminder in the phone's calendar. After the tap it
+  says "added" until the parent leaves the brief, then never shows again.
+*/
+function SundayReminderCard() {
+  // The brief only renders in the browser (it comes from saved data), so reading storage here is safe.
+  const [state, setState] = useState<"hidden" | "ask" | "added">(() => (hasSundayReminder() ? "hidden" : "ask"));
+  if (state === "hidden") return null;
+
+  if (state === "added") {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-done/40 bg-done-soft p-4">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card text-xl text-done" aria-hidden="true">
+          ✓
+        </span>
+        <div className="flex flex-col">
+          <span className="font-semibold">Sunday reminder added</span>
+          <span className="text-sm text-muted">Your calendar will remind you every Sunday at 6 pm.</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-sm">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-soft text-2xl" aria-hidden="true">
+          📅
+        </span>
+        <div className="flex flex-col">
+          <span className="font-heading text-lg font-bold">Never miss next week&apos;s news</span>
+          <span className="text-sm text-muted">Get a reminder every Sunday at 6 pm to add the latest class chat.</span>
+        </div>
+      </div>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          addWeeklyReminder();
+          saveSundayReminder();
+          setState("added");
+        }}
+      >
+        Remind me every Sunday
+      </Button>
     </section>
   );
 }

@@ -66,3 +66,56 @@ export function addToCalendar(item: ActionItem, childName: string): void {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+/** The next Sunday on or after today, as "YYYYMMDD" (local date). */
+function nextSunday(now: Date): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+}
+
+/**
+  The .ics text for one repeating event: every Sunday at 6 pm, "Update Bellara".
+  The time has no time zone, so the phone keeps it at 6 pm wherever the parent is.
+*/
+export function makeWeeklyReminderFile(now = new Date()): string {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const day = nextSunday(now);
+  const title = "Update Bellara: add this week's class chat";
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Bellara//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    "UID:sunday-reminder@bellara",
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${day}T180000`,
+    `DTEND:${day}T181000`,
+    "RRULE:FREQ=WEEKLY;BYDAY=SU",
+    `SUMMARY:${escapeText(title)}`,
+    `DESCRIPTION:${escapeText("Export the class WhatsApp chat and share it to Bellara to see the week ahead.\n\nhttps://bellara-murex.vercel.app")}`,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeText(title)}`,
+    "TRIGGER:PT0M",
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return lines.join("\r\n") + "\r\n";
+}
+
+/** Hands the weekly reminder to the phone's calendar. */
+export function addWeeklyReminder(): void {
+  const url = URL.createObjectURL(new Blob([makeWeeklyReminderFile()], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "bellara-sunday-reminder.ics";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
