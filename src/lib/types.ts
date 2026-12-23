@@ -77,5 +77,6 @@ export type ChildBrief = {
     addedOn?: string;
     messageCount: number;
     peopleCount: number;
+    analysis?: "ai" | "demo"; // how this group's items were found (older saves: the brief's)
   }[];
 };

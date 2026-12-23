@@ -88,7 +88,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 AI_MODEL=claude-haiku-5-5
 ```
 
-Each visitor can run 60 AI analyses an hour (`src/lib/rateLimit.ts`), so nobody can use up the credit by calling `/api/analyze` directly.
+Each visitor can run 60 AI analyses an hour (`src/lib/rateLimit.ts`), which limits misuse of the AI credit by someone calling `/api/analyze` directly. The count resets whenever the server restarts, so it is not a hard cap.
 
 With no key, the app works as before with the keyword demo. If the AI call fails (credits used up, wrong key, service busy), the brief says why and shows demo results.
 

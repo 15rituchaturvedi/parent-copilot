@@ -30,6 +30,7 @@ type Props = {
   greeting: string; // "Good morning" etc., worked out by the page
   brief: ChildBrief;
   aiProblem: string | null; // why AI wasn't used for this chat, if it was tried
+  keptNote?: string | null; // the last upload couldn't be analysed, so the earlier list was kept
   error: string | null;
   onOpenItem: (itemId: string) => void;
   onSetStatus: (itemId: string, status: ItemStatus) => void;
@@ -55,6 +56,7 @@ export default function BriefScreen({
   greeting,
   brief,
   aiProblem,
+  keptNote = null,
   error,
   onOpenItem,
   onSetStatus,
@@ -113,6 +115,8 @@ export default function BriefScreen({
           {manyChats ? ` across ${chats.length} chats` : ""} from the last {RECENT_DAYS} days · as of {shortDay(asOf)}
         </p>
       </div>
+
+      {keptNote && <Notice tone="warning">{keptNote}</Notice>}
 
       {brief.analysis === "ai" ? (
         <Notice tone="info">

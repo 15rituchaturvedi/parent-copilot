@@ -10,7 +10,7 @@
   each child's brief are saved in this browser (see lib/storage.ts).
 */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppHeader from "@/components/AppHeader";
 import ProfileScreen from "@/components/ProfileScreen";
 import { capitalise, firstName } from "@/lib/labels";
@@ -27,7 +27,8 @@ import { clearSharedFile, loadSharedFiles, shareErrorMessage } from "@/lib/share
 import ShareConfirmScreen from "@/components/ShareConfirmScreen";
 import { comingUp, groupItems } from "@/lib/brief";
 import { fromIsoDate, shortDay, toIsoDate } from "@/lib/dates";
-import { mergeChat } from "@/lib/groups";
+import { briefGroups, groupNameFromFile, hasGroupName, keepSavedList, mergeChat } from "@/lib/groups";
+import GroupPickerScreen from "@/components/GroupPickerScreen";
 import { deleteBrief, keepNeededMessages, loadBrief, loadProfile, saveBrief, saveProfile } from "@/lib/storage";
 import { DoodlePattern } from "@/components/Doodles";
 import { sampleChat, SAMPLE_CHAT_NAME } from "@/data/sampleChat";
@@ -42,7 +43,11 @@ type View =
   | { name: "detail"; childId: string; itemId: string }
   | { name: "editChild"; childId: string | null } // null = adding a new child
   | { name: "editParent" }
+  | { name: "whichGroup"; childId: string; text: string; fileName: string; sample: boolean } // file doesn't name its group
   | ({ name: "shared" } & SharedChat); // a chat shared from WhatsApp, waiting for the parent to confirm
+
+/** Screens that sit at the bottom of the phone's Back history (Back from them leaves the app). */
+const OUTSIDE_HISTORY = new Set<View["name"]>(["loading", "profile", "welcome", "shared"]);
 
 /** A chat file shared to Bellara from Android's Share menu, or why it couldn't be received. */
 type SharedChat = { file: File | null; error: string | null };
@@ -57,6 +62,7 @@ export default function Page() {
   const [processing, setProcessing] = useState({ fileName: "", messageCount: 0, peopleCount: 0 });
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiProblem, setAiProblem] = useState<string | null>(null); // why the last chat got demo results
+  const [keptNote, setKeptNote] = useState<string | null>(null); // the AI failed, so the saved list was kept
   const [pendingShare, setPendingShare] = useState<SharedChat | null>(null); // a share that arrived before the profile was set up
 
   // On first load, read what's saved in this browser.
@@ -93,9 +99,35 @@ export default function Page() {
     })();
   }, []);
 
+  /*
+    The phone's Back button. Inside the app we keep one extra history entry, so
+    Back first does what the on-screen back button does (item -> list, anything
+    else -> overview). Back on the overview leaves the app as usual.
+  */
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+  useEffect(() => {
+    function onBack() {
+      const current = viewRef.current;
+      if (current.name === "detail") goTo({ name: "child", childId: current.childId });
+      else if (!OUTSIDE_HISTORY.has(current.name)) {
+        setView({ name: "welcome" });
+        window.scrollTo({ top: 0 });
+      }
+    }
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+
   function goTo(next: View) {
+    viewRef.current = next;
     setView(next);
     window.scrollTo({ top: 0 });
+    const inApp = window.history.state?.bellara === true;
+    if (!OUTSIDE_HISTORY.has(next.name) && !inApp) window.history.pushState({ bellara: true }, "");
+    if (next.name === "welcome" && inApp) window.history.back(); // drop the extra entry; nothing else happens
   }
 
   function handleSaveProfile(next: Profile) {
@@ -152,13 +184,22 @@ export default function Page() {
     setGreeting(greetingNow());
     setError(null);
     setAiProblem(null);
+    setKeptNote(null);
     setBriefTab("todo");
     goTo({ name: "child", childId });
   }
 
   /** sample: the built-in demo chat, whose dates are fixed, so its 30 days count back from its own last message. */
-  async function processChat(childId: string, text: string, fileName: string, sample = false) {
+  async function processChat(childId: string, text: string, fileName: string, sample = false, groupName?: string) {
+    const existing = briefs[childId] ?? null;
+    // A file that doesn't name its group could be any of the child's groups: ask, so we don't replace the wrong one.
+    if (!groupName && existing && !hasGroupName(fileName)) {
+      setError(null);
+      return goTo({ name: "whichGroup", childId, text, fileName, sample });
+    }
+    const group = groupName ?? groupNameFromFile(fileName);
     setError(null);
+    setKeptNote(null);
     setProcessing({ fileName, messageCount: 0, peopleCount: 0 });
     goTo({ name: "processing", childId, step: "parsing" });
 
@@ -184,6 +225,13 @@ export default function Page() {
     }
     const result = await analyzeChat(recent);
     const { mode, problem } = result;
+    // The AI failed but this group already has an AI list: keep it (and its ticks) rather than
+    // replace it with weaker keyword results.
+    if (keepSavedList(existing, group, result)) {
+      setAiProblem(null);
+      setKeptNote(`Couldn't update. Your earlier list is still here. ${problem}`);
+      return goTo({ name: "child", childId });
+    }
     const items = dropOldItems(result.items, until); // e.g. a recent message that mentions an old trip
 
     const brief: ChildBrief = {
@@ -197,7 +245,7 @@ export default function Page() {
       statuses: {},
       messages: keepNeededMessages(messages, items.flatMap((i) => i.sourceMessageIds)),
     };
-    const merged = mergeChat(briefs[childId] ?? null, brief); // keeps the child's other groups
+    const merged = mergeChat(existing, brief, group); // keeps the child's other groups
     if (!saveBrief(childId, merged)) {
       setError("Couldn't save these results on this device, so they'll be gone if you leave the page.");
     }
@@ -319,6 +367,19 @@ export default function Page() {
         onUploadInstead={() => leaveSharedChat(children.length === 1 ? { name: "child", childId: children[0].id } : { name: "welcome" })}
       />
     );
+  } else if (view.name === "whichGroup" && profile) {
+    const picking = view;
+    const kid = profile.children.find((c) => c.id === picking.childId);
+    const saved = briefs[picking.childId];
+    content = (
+      <GroupPickerScreen
+        childName={capitalise(kid?.name ?? "your child")}
+        fileName={picking.fileName}
+        groups={saved ? briefGroups(saved).map((g) => g.name) : []}
+        onPick={(name) => processChat(picking.childId, picking.text, picking.fileName, picking.sample, name)}
+        onCancel={() => goTo({ name: "child", childId: picking.childId })}
+      />
+    );
   } else if (view.name === "processing") {
     content = <ProcessingScreen step={view.step} {...processing} />;
   } else if (view.name === "child" && child && profile) {
@@ -329,6 +390,7 @@ export default function Page() {
         greeting={greeting}
         brief={brief}
         aiProblem={aiProblem}
+        keptNote={keptNote}
         error={error}
         onOpenItem={(itemId) => goTo({ name: "detail", childId: child.id, itemId })}
         onSetStatus={(itemId, status) => setStatus(child.id, itemId, status)}
